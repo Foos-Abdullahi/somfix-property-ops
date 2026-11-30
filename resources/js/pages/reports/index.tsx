@@ -1,18 +1,5 @@
-import { StatsCard, type StatSection } from '@/components/tools/StatsCard';
-import { Head } from '@inertiajs/react';
-import {
-    Building2,
-    DoorOpen,
-    Package,
-    UserCheck,
-    Wallet,
-    Wrench,
-    Users,
-    HardHat,
-    TrendingUp,
-    Layers3,
-    ClipboardList,
-} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -20,491 +7,320 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { index } from '@/routes/reports';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Head, router, usePage } from '@inertiajs/react';
+import { Download, Printer } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 
-export default function ReportsIndex({
-    stats,
-    occupancy,
-    maintenance,
-    finance,
-    inventory,
-}: {
-    stats: {
-        properties: number;
-        units: number;
-        tenants: number;
-        leases: number;
-        maintenance: number;
-        workOrders: number;
-        serviceTeam: number;
-        inventory: number;
-        finance: number;
+type Row = { label: string; total: number };
+type Preset = 'today' | 'week' | 'month' | 'year' | 'custom';
+
+type Report = {
+    properties: {
+        total: number;
+        active: number;
+        unpublished: number;
+        newInPeriod: number;
+        byType: Row[];
     };
-    occupancy: {
+    inquiries: {
+        total: number;
+        demoRequests: number;
+        converted: number;
+        byStatus: Row[];
+        byArea: Row[];
+        series: { date: string; total: number }[];
+    };
+    services: {
+        total: number;
+        active: number;
+        byCategory: Row[];
+        inquiriesByService: Row[];
+    };
+    activity: {
+        total: number;
+        byAction: Row[];
+        bySubject: Row[];
+        recent: { when: string; actor: string; action: string; record: string }[];
+    };
+    operations: {
+        occupancyRate: number;
         totalUnits: number;
         occupiedUnits: number;
-        vacantUnits: number;
-        occupancyRate: number;
-    };
-    maintenance: {
-        totalRequests: number;
-        openRequests: number;
-        inProgress: number;
-        completed: number;
-    };
-    finance: {
-        totalRevenue: number;
-        totalPaid: number;
-        totalBalance: number;
-        totalExpenses: number;
-    };
-    inventory: {
-        totalItems: number;
-        inStock: number;
+        maintenanceTotal: number;
+        maintenanceOpen: number;
+        maintenanceInProgress: number;
+        maintenanceCompleted: number;
+        revenue: number;
+        paid: number;
+        balance: number;
+        expenses: number;
         lowStock: number;
-        outOfStock: number;
     };
-}) {
-    const topMetrics: StatSection[] = [
-        {
-            title: 'Properties',
-            value: stats.properties,
-            icon: Building2,
-            color: 'primary',
-        },
-        {
-            title: 'Occupancy Rate',
-            value: `${occupancy.occupancyRate}%`,
-            icon: UserCheck,
-            color: 'success',
-        },
-        {
-            title: 'Open Requests',
-            value: maintenance.openRequests,
-            icon: Wrench,
-            color: 'warning',
-        },
-        {
-            title: 'Revenue',
-            value: `$${finance.totalRevenue.toLocaleString()}`,
-            icon: Wallet,
-            color: 'info',
-        },
-    ];
+};
 
-    const moduleProgress = [
-        { name: 'Properties', value: 100, color: 'bg-primary' },
-        { name: 'Units', value: 100, color: 'bg-chart-4' },
-        { name: 'Tenants', value: 100, color: 'bg-accent' },
-        { name: 'Leases', value: 100, color: 'bg-emerald-500' },
-        { name: 'Maintenance', value: 100, color: 'bg-orange-500' },
-        { name: 'Work Orders', value: 100, color: 'bg-blue-500' },
-        { name: 'Service Team', value: 100, color: 'bg-purple-500' },
-        { name: 'Inventory', value: 100, color: 'bg-pink-500' },
-        { name: 'Finance', value: 100, color: 'bg-red-500' },
-    ];
+const presets: { key: Exclude<Preset, 'custom'>; label: string }[] = [
+    { key: 'today', label: 'Today' },
+    { key: 'week', label: 'This week' },
+    { key: 'month', label: 'This month' },
+    { key: 'year', label: 'This year' },
+];
+
+const money = (value: number) =>
+    `$${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
+export default function ReportsIndex({
+    period,
+    report,
+}: {
+    period: { preset: Preset; from: string; to: string };
+    report: Report;
+}) {
+    const errors = usePage().props.errors as Record<string, string>;
+    const [from, setFrom] = useState(period.from);
+    const [to, setTo] = useState(period.to);
+    const invalidRange = from !== '' && to !== '' && to < from;
+
+    const visit = (query: Record<string, string>) =>
+        router.get('/reports', query, { preserveScroll: true, preserveState: true });
+
+    const exportUrl = (format: 'csv' | 'xlsx') =>
+        `/reports/export?${new URLSearchParams({ from: period.from, to: period.to, format })}`;
+
+    const maxPerDay = Math.max(1, ...report.inquiries.series.map((d) => d.total));
 
     return (
         <>
             <Head title="Reports — SOMFIX" />
-            <div className="w-full flex-1 p-4 md:p-6">
-                <div className="flex items-start justify-between gap-4">
+            <div className="w-full flex-1 space-y-6 p-4 md:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                        <h1 className="page-title-enter text-lg font-semibold">
-                            Reports management
-                        </h1>
-                        <p className="page-description-enter mt-1 text-xs text-muted-foreground">
-                            Review operational and financial performance across
-                            properties, repairs, teams, and cash movement.
+                        <h1 className="text-lg font-semibold">System reports</h1>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            Reporting period:{' '}
+                            <strong>
+                                {period.from} to {period.to}
+                            </strong>
                         </p>
                     </div>
+                    <div className="flex gap-2 print:hidden">
+                        <Button variant="outline" size="sm" onClick={() => window.print()}>
+                            <Printer className="mr-1 size-4" /> Print
+                        </Button>
+                        <Button variant="outline" size="sm" asChild>
+                            <a href={exportUrl('csv')}>
+                                <Download className="mr-1 size-4" /> CSV
+                            </a>
+                        </Button>
+                        <Button variant="outline" size="sm" asChild>
+                            <a href={exportUrl('xlsx')}>
+                                <Download className="mr-1 size-4" /> Excel
+                            </a>
+                        </Button>
+                    </div>
                 </div>
-                <StatsCard sections={topMetrics} />
 
-                <div className="mt-6 space-y-6 motion-safe:animate-in motion-safe:duration-700 motion-safe:slide-in-from-bottom-5 motion-safe:fade-in">
-                    <section className="grid gap-6 lg:grid-cols-3">
-                        <Card className="overflow-hidden border-border/70 shadow-sm lg:col-span-2">
-                            <CardHeader className="pb-0">
-                                <div className="flex items-start justify-between gap-4">
-                                    <div>
-                                        <CardTitle className="flex items-center gap-2 text-base">
-                                            <TrendingUp className="size-5 text-primary" />
-                                            System Overview
-                                        </CardTitle>
-                                        <CardDescription className="mt-1 text-xs">
-                                            Real-time operational metrics across
-                                            all modules.
-                                        </CardDescription>
-                                    </div>
-                                    <Badge
-                                        variant="outline"
-                                        className="border-primary/20 bg-primary/10 text-primary"
-                                    >
-                                        Live data
-                                    </Badge>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="pt-5">
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <div className="rounded-xl border border-border/70 bg-secondary/35 p-4">
-                                        <h3 className="mb-3 text-sm font-semibold">
-                                            Portfolio
-                                        </h3>
-                                        <div className="space-y-2">
-                                            <Stat
-                                                label="Properties"
-                                                value={stats.properties}
-                                                icon={Building2}
-                                            />
-                                            <Stat
-                                                label="Units"
-                                                value={stats.units}
-                                                icon={DoorOpen}
-                                            />
-                                            <Stat
-                                                label="Tenants"
-                                                value={stats.tenants}
-                                                icon={UserCheck}
-                                            />
-                                            <Stat
-                                                label="Leases"
-                                                value={stats.leases}
-                                                icon={Users}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="rounded-xl border border-border/70 bg-secondary/35 p-4">
-                                        <h3 className="mb-3 text-sm font-semibold">
-                                            Occupancy
-                                        </h3>
-                                        <div className="space-y-2">
-                                            <Stat
-                                                label="Total Units"
-                                                value={occupancy.totalUnits}
-                                            />
-                                            <Stat
-                                                label="Occupied"
-                                                value={occupancy.occupiedUnits}
-                                            />
-                                            <Stat
-                                                label="Vacant"
-                                                value={occupancy.vacantUnits}
-                                            />
-                                            <Stat
-                                                label="Rate"
-                                                value={`${occupancy.occupancyRate}%`}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="rounded-xl border border-border/70 bg-secondary/35 p-4">
-                                        <h3 className="mb-3 text-sm font-semibold">
-                                            Maintenance
-                                        </h3>
-                                        <div className="space-y-2">
-                                            <Stat
-                                                label="Total"
-                                                value={
-                                                    maintenance.totalRequests
-                                                }
-                                                icon={Wrench}
-                                            />
-                                            <Stat
-                                                label="Open"
-                                                value={maintenance.openRequests}
-                                            />
-                                            <Stat
-                                                label="In Progress"
-                                                value={maintenance.inProgress}
-                                            />
-                                            <Stat
-                                                label="Completed"
-                                                value={maintenance.completed}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="rounded-xl border border-border/70 bg-secondary/35 p-4">
-                                        <h3 className="mb-3 text-sm font-semibold">
-                                            Operations
-                                        </h3>
-                                        <div className="space-y-2">
-                                            <Stat
-                                                label="Work Orders"
-                                                value={stats.workOrders}
-                                                icon={Wrench}
-                                            />
-                                            <Stat
-                                                label="Service Team"
-                                                value={stats.serviceTeam}
-                                                icon={HardHat}
-                                            />
-                                            <Stat
-                                                label="Inventory"
-                                                value={inventory.totalItems}
-                                                icon={Package}
-                                            />
-                                            <Stat
-                                                label="Finance"
-                                                value={stats.finance}
-                                                icon={Wallet}
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
+                <Card className="print:hidden">
+                    <CardContent className="space-y-4 pt-6">
+                        <div className="flex flex-wrap gap-2">
+                            {presets.map((p) => (
+                                <Button
+                                    key={p.key}
+                                    size="sm"
+                                    variant={period.preset === p.key ? 'default' : 'outline'}
+                                    onClick={() => visit({ preset: p.key })}
+                                >
+                                    {p.label}
+                                </Button>
+                            ))}
+                        </div>
+                        <form
+                            className="flex flex-wrap items-end gap-3"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                if (!invalidRange) visit({ from, to });
+                            }}
+                        >
+                            <div className="grid gap-1">
+                                <Label htmlFor="from">Start date (From)</Label>
+                                <Input id="from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+                            </div>
+                            <div className="grid gap-1">
+                                <Label htmlFor="to">End date (To)</Label>
+                                <Input id="to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+                            </div>
+                            <Button type="submit" disabled={invalidRange}>
+                                Generate report
+                            </Button>
+                        </form>
+                        {(invalidRange || errors?.to) && (
+                            <p className="text-sm text-destructive">
+                                {errors?.to ?? 'The end date cannot be earlier than the start date.'}
+                            </p>
+                        )}
+                    </CardContent>
+                </Card>
 
-                        <Card className="border-border/70 shadow-sm">
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-base">
-                                    <Package className="size-5 text-primary" />
-                                    Module Coverage
-                                </CardTitle>
-                                <CardDescription className="text-xs">
-                                    Implementation progress across all modules.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                {moduleProgress.map((module) => (
+                <Section title="Property report" description="Listings and new properties added in the period.">
+                    <Totals
+                        items={[
+                            ['Total properties', report.properties.total],
+                            ['Published (active)', report.properties.active],
+                            ['Unpublished', report.properties.unpublished],
+                            ['New in period', report.properties.newInPeriod],
+                        ]}
+                    />
+                    <Breakdown title="By type" rows={report.properties.byType} />
+                </Section>
+
+                <Section
+                    title="Inquiry / quotation report"
+                    description="Website quote requests recorded in the system. WhatsApp messages are not counted unless the inquiry is also submitted through the form."
+                >
+                    <Totals
+                        items={[
+                            ['Quote requests', report.inquiries.total],
+                            ['Converted to leads', report.inquiries.converted],
+                            ['Demo requests', report.inquiries.demoRequests],
+                        ]}
+                    />
+                    <div>
+                        <h3 className="mb-2 text-sm font-semibold">Inquiries over time</h3>
+                        {report.inquiries.total === 0 ? (
+                            <Empty />
+                        ) : (
+                            <div className="flex h-32 items-end gap-px overflow-x-auto rounded-lg border p-2" role="img" aria-label="Inquiries per day">
+                                {report.inquiries.series.map((d) => (
                                     <div
-                                        key={module.name}
-                                        className="space-y-2"
-                                    >
-                                        <div className="flex items-center justify-between text-xs font-semibold">
-                                            <span>{module.name}</span>
-                                            <span className="font-mono text-muted-foreground">
-                                                {module.value}%
-                                            </span>
-                                        </div>
-                                        <div className="h-2 overflow-hidden rounded-full bg-secondary">
-                                            <div
-                                                className={`h-full rounded-full transition-all duration-700 ${module.color}`}
-                                                style={{
-                                                    width: `${module.value}%`,
-                                                }}
-                                            />
-                                        </div>
-                                    </div>
+                                        key={d.date}
+                                        title={`${d.date}: ${d.total}`}
+                                        className="min-w-1 flex-1 rounded-t bg-primary"
+                                        style={{ height: `${(d.total / maxPerDay) * 100}%`, minHeight: d.total ? 2 : 0 }}
+                                    />
                                 ))}
-                            </CardContent>
-                        </Card>
-                    </section>
+                            </div>
+                        )}
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <Breakdown title="By status" rows={report.inquiries.byStatus} />
+                        <Breakdown title="By area" rows={report.inquiries.byArea} />
+                    </div>
+                </Section>
 
-                    <section className="grid gap-6 lg:grid-cols-2">
-                        <Card className="border-border/70 shadow-sm">
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-base">
-                                    <Layers3 className="size-5 text-primary" />
-                                    Financial Overview
-                                </CardTitle>
-                                <CardDescription className="text-xs">
-                                    Revenue, expenses, and payment tracking
-                                    summary.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="grid min-h-[170px] grid-cols-4 items-end gap-4 border-b border-border/70 pt-4">
-                                    {[
-                                        {
-                                            name: 'Revenue',
-                                            value:
-                                                finance.totalRevenue > 0
-                                                    ? Math.min(
-                                                          100,
-                                                          (finance.totalRevenue /
-                                                              Math.max(
-                                                                  finance.totalRevenue,
-                                                                  1,
-                                                              )) *
-                                                              100,
-                                                      )
-                                                    : 0,
-                                            color: 'bg-green-500',
-                                        },
-                                        {
-                                            name: 'Paid',
-                                            value:
-                                                finance.totalPaid > 0
-                                                    ? Math.min(
-                                                          100,
-                                                          (finance.totalPaid /
-                                                              Math.max(
-                                                                  finance.totalRevenue,
-                                                                  1,
-                                                              )) *
-                                                              100,
-                                                      )
-                                                    : 0,
-                                            color: 'bg-blue-500',
-                                        },
-                                        {
-                                            name: 'Balance',
-                                            value:
-                                                finance.totalBalance > 0
-                                                    ? Math.min(
-                                                          100,
-                                                          (finance.totalBalance /
-                                                              Math.max(
-                                                                  finance.totalRevenue,
-                                                                  1,
-                                                              )) *
-                                                              100,
-                                                      )
-                                                    : 0,
-                                            color: 'bg-orange-500',
-                                        },
-                                        {
-                                            name: 'Expenses',
-                                            value:
-                                                finance.totalExpenses > 0
-                                                    ? Math.min(
-                                                          100,
-                                                          (finance.totalExpenses /
-                                                              Math.max(
-                                                                  finance.totalRevenue,
-                                                                  1,
-                                                              )) *
-                                                              100,
-                                                      )
-                                                    : 0,
-                                            color: 'bg-red-500',
-                                        },
-                                    ].map((item) => (
-                                        <div
-                                            key={item.name}
-                                            className="flex min-w-0 flex-col items-center gap-2"
-                                        >
-                                            <span className="text-xs font-bold text-foreground">
-                                                {item.value.toFixed(0)}%
-                                            </span>
-                                            <div className="flex h-28 w-full max-w-24 items-end rounded-t-lg bg-secondary/60 px-2">
-                                                <div
-                                                    className={`w-full rounded-t-md ${item.color}`}
-                                                    style={{
-                                                        height: `${item.value}%`,
-                                                    }}
-                                                />
-                                            </div>
-                                            <span className="truncate text-xs text-muted-foreground">
-                                                {item.name}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </CardContent>
-                        </Card>
+                <Section title="Service report" description="Service list and customer demand by service in the period.">
+                    <Totals
+                        items={[
+                            ['Services', report.services.total],
+                            ['Active services', report.services.active],
+                        ]}
+                    />
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <Breakdown title="Services by category" rows={report.services.byCategory} />
+                        <Breakdown title="Inquiries by service" rows={report.services.inquiriesByService} />
+                    </div>
+                </Section>
 
-                        <Card className="overflow-hidden border-border/70 shadow-sm">
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-base">
-                                    <ClipboardList className="size-5 text-primary" />
-                                    Inventory Status
-                                </CardTitle>
-                                <CardDescription className="text-xs">
-                                    Stock levels and reorder alerts across all
-                                    items.
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="grid min-h-[170px] grid-cols-4 items-end gap-4 border-b border-border/70 pt-4">
-                                    {[
-                                        {
-                                            name: 'In Stock',
-                                            value:
-                                                inventory.totalItems > 0
-                                                    ? (inventory.inStock /
-                                                          inventory.totalItems) *
-                                                      100
-                                                    : 0,
-                                            color: 'bg-green-500',
-                                        },
-                                        {
-                                            name: 'Low Stock',
-                                            value:
-                                                inventory.totalItems > 0
-                                                    ? (inventory.lowStock /
-                                                          inventory.totalItems) *
-                                                      100
-                                                    : 0,
-                                            color: 'bg-yellow-500',
-                                        },
-                                        {
-                                            name: 'Out of Stock',
-                                            value:
-                                                inventory.totalItems > 0
-                                                    ? (inventory.outOfStock /
-                                                          inventory.totalItems) *
-                                                      100
-                                                    : 0,
-                                            color: 'bg-red-500',
-                                        },
-                                        {
-                                            name: 'Available',
-                                            value:
-                                                inventory.totalItems > 0
-                                                    ? ((inventory.inStock +
-                                                          inventory.lowStock) /
-                                                          inventory.totalItems) *
-                                                      100
-                                                    : 0,
-                                            color: 'bg-blue-500',
-                                        },
-                                    ].map((item) => (
-                                        <div
-                                            key={item.name}
-                                            className="flex min-w-0 flex-col items-center gap-2"
-                                        >
-                                            <span className="text-xs font-bold text-foreground">
-                                                {item.value.toFixed(0)}%
-                                            </span>
-                                            <div className="flex h-28 w-full max-w-24 items-end rounded-t-lg bg-secondary/60 px-2">
-                                                <div
-                                                    className={`w-full rounded-t-md ${item.color}`}
-                                                    style={{
-                                                        height: `${item.value}%`,
-                                                    }}
-                                                />
-                                            </div>
-                                            <span className="truncate text-xs text-muted-foreground">
-                                                {item.name}
-                                            </span>
-                                        </div>
+                <Section title="Activity report" description="Records created, updated or deleted and sign-ins in the period.">
+                    <Totals items={[['Logged actions', report.activity.total]]} />
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <Breakdown title="By action" rows={report.activity.byAction} />
+                        <Breakdown title="By record type" rows={report.activity.bySubject} />
+                    </div>
+                    {report.activity.recent.length > 0 && (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-sm">
+                                <thead className="text-xs text-muted-foreground">
+                                    <tr>
+                                        <th className="py-1 pr-3">When</th>
+                                        <th className="py-1 pr-3">Who</th>
+                                        <th className="py-1 pr-3">Action</th>
+                                        <th className="py-1">Record</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {report.activity.recent.map((r, i) => (
+                                        <tr key={i} className="border-t">
+                                            <td className="py-1 pr-3">{r.when}</td>
+                                            <td className="py-1 pr-3">{r.actor}</td>
+                                            <td className="py-1 pr-3">
+                                                <Badge variant="outline">{r.action}</Badge>
+                                            </td>
+                                            <td className="py-1">{r.record}</td>
+                                        </tr>
                                     ))}
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </section>
-                </div>
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </Section>
+
+                <Section title="Operations & finance" description="Maintenance and invoices created in the period; occupancy and stock are current.">
+                    <Totals
+                        items={[
+                            ['Occupancy', `${report.operations.occupancyRate}%`],
+                            ['Maintenance requests', report.operations.maintenanceTotal],
+                            ['Open', report.operations.maintenanceOpen],
+                            ['In progress', report.operations.maintenanceInProgress],
+                            ['Completed', report.operations.maintenanceCompleted],
+                            ['Invoiced', money(report.operations.revenue)],
+                            ['Paid', money(report.operations.paid)],
+                            ['Balance due', money(report.operations.balance)],
+                            ['Expenses', money(report.operations.expenses)],
+                            ['Low / out of stock', report.operations.lowStock],
+                        ]}
+                    />
+                </Section>
             </div>
         </>
     );
 }
 
-function Stat({
-    label,
-    value,
-    icon: Icon,
-}: {
-    label: string;
-    value: string | number;
-    icon?: any;
-}) {
+function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
     return (
-        <div className="flex items-center justify-between">
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <div className="flex items-center gap-2">
-                {Icon && <Icon className="size-4 text-muted-foreground" />}
-                <p className="text-sm font-semibold">{value}</p>
-            </div>
+        <Card className="break-inside-avoid">
+            <CardHeader>
+                <CardTitle className="text-base">{title}</CardTitle>
+                <CardDescription className="text-xs">{description}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">{children}</CardContent>
+        </Card>
+    );
+}
+
+function Totals({ items }: { items: [string, number | string][] }) {
+    return (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {items.map(([label, value]) => (
+                <div key={label} className="rounded-xl border bg-secondary/35 p-3">
+                    <div className="text-xs text-muted-foreground">{label}</div>
+                    <div className="text-xl font-semibold">{value}</div>
+                </div>
+            ))}
         </div>
     );
 }
 
-ReportsIndex.layout = {
-    breadcrumbs: [
-        {
-            title: 'Reports',
-            href: index(),
-        },
-    ],
-};
+function Breakdown({ title, rows }: { title: string; rows: Row[] }) {
+    return (
+        <div>
+            <h3 className="mb-2 text-sm font-semibold">{title}</h3>
+            {rows.length === 0 ? (
+                <Empty />
+            ) : (
+                <ul className="space-y-1 text-sm">
+                    {rows.map((r) => (
+                        <li key={r.label} className="flex justify-between border-b py-1">
+                            <span>{r.label}</span>
+                            <span className="font-medium">{r.total}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+
+function Empty() {
+    return <p className="text-sm text-muted-foreground">No records in this period.</p>;
+}

@@ -157,6 +157,7 @@ Route::middleware('auth')->group(function () {
     Route::get('finance', fn (Request $request) => redirect()->route('finance.index', $request->query()))->name('finance.legacy');
     Route::resource('finance', FinanceController::class)->except(['index']);
     Route::get('reports', [ReportsController::class, 'index'])->name('reports.index');
+    Route::get('reports/export', [ReportsController::class, 'export'])->name('reports.export');
 });
 
 require __DIR__.'/settings.php';
