@@ -1,5 +1,5 @@
 import { StatsCard, type StatSection } from '@/components/tools/StatsCard';
-import { Head } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     Building2,
     DoorOpen,
@@ -21,6 +21,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { index } from '@/routes/reports';
 
 export default function ReportsIndex({
@@ -105,6 +106,9 @@ export default function ReportsIndex({
         { name: 'Finance', value: 100, color: 'bg-red-500' },
     ];
 
+    const { auth } = usePage<{ auth: { permissions: string[] } }>().props;
+    const canViewFinance = auth.permissions.includes('finance.view');
+
     return (
         <>
             <Head title="Reports — SOMFIX" />
@@ -119,6 +123,11 @@ export default function ReportsIndex({
                             properties, repairs, teams, and cash movement.
                         </p>
                     </div>
+                    {canViewFinance && (
+                        <Button asChild variant="outline" size="sm">
+                            <Link href="/finance-report">Finance reports</Link>
+                        </Button>
+                    )}
                 </div>
                 <StatsCard sections={topMetrics} />
 
