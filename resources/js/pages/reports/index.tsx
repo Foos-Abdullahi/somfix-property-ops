@@ -12,6 +12,8 @@ import {
     TrendingUp,
     Layers3,
     ClipboardList,
+    Download,
+    FileText,
 } from 'lucide-react';
 import {
     Card,
@@ -123,11 +125,25 @@ export default function ReportsIndex({
                             properties, repairs, teams, and cash movement.
                         </p>
                     </div>
-                    {canViewFinance && (
+                    <div className="flex flex-wrap justify-end gap-2">
                         <Button asChild variant="outline" size="sm">
-                            <Link href="/finance-report">Finance reports</Link>
+                            <a href="/reports/download?format=xlsx">
+                                <Download className="size-4" />
+                                Excel
+                            </a>
                         </Button>
-                    )}
+                        <Button asChild variant="outline" size="sm">
+                            <a href="/reports/download?format=pdf">
+                                <FileText className="size-4" />
+                                PDF
+                            </a>
+                        </Button>
+                        {canViewFinance && (
+                            <Button asChild variant="outline" size="sm">
+                                <Link href="/finance-report">Finance reports</Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
                 <StatsCard sections={topMetrics} />
 

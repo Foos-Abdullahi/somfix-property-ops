@@ -37,7 +37,7 @@ export default function FinanceReports({ catalog, activeReport, dataset, year, y
                 <div className={dataset ? "no-print" : undefined}>
                 <PageHeader
                     title="Finance reports"
-                    description="Every finance report in one place, with download to Excel or CSV and print. How SOMFIX earns: maintenance service fees and property management fees. Rent and materials are passed through at cost and are never counted as income."
+                    description="Every finance report in one place, with download to Excel or PDF and print. How SOMFIX earns: maintenance service fees and property management fees. Rent and materials are passed through at cost and are never counted as income."
                     icon={Wallet}
                     actions={
                         <>

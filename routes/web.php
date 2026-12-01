@@ -157,6 +157,8 @@ Route::middleware('auth')->group(function () {
     Route::get('finance', fn (Request $request) => redirect()->route('finance.index', $request->query()))->name('finance.legacy');
     Route::resource('finance', FinanceController::class)->except(['index']);
     Route::get('reports', [ReportsController::class, 'index'])->name('reports.index');
+    // Named *.show so EnforceAccess treats the download as a view action (reports.view).
+    Route::get('reports/download', [ReportsController::class, 'export'])->name('reports.download.show');
 });
 
 require __DIR__.'/settings.php';
