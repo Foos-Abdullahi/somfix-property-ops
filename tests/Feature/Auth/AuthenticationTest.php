@@ -20,7 +20,7 @@ test('users can authenticate using the login screen', function () {
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('home', absolute: false));
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {
@@ -71,9 +71,25 @@ test('standard users can log in to the customer portal', function () {
         'password' => 'password',
     ]);
     $this->assertAuthenticatedAs($user);
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('home', absolute: false));
     $this->get('/dashboard')->assertRedirect(route('account.show'));
     $this->get(route('account.show'))->assertOk();
+});
+
+test('administrators return to the public home after login even when a dashboard visit was intended', function () {
+    $user = User::factory()->create(['role_id' => Role::where('slug', 'administrator')->value('id')]);
+
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertRedirect(route('home', absolute: false));
+    $this->get(route('home'))->assertOk();
+    $this->get(route('dashboard'))->assertOk();
 });
 
 test('standard users are redirected away from operational routes without being logged out', function () {
