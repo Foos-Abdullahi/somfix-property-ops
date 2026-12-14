@@ -14,6 +14,12 @@ use App\Models\Unit;
 use App\Services\Finance\FinanceReport;
 use App\Services\Finance\Ledger;
 use App\Services\Finance\ReportCatalog;
+use BaconQrCode\Renderer\Color\Rgb;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
+use BaconQrCode\Renderer\RendererStyle\Fill;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use BaconQrCode\Writer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -314,10 +320,21 @@ class FinanceController extends Controller
      */
     public function print(Finance $finance): Response
     {
-        $finance->load(['property', 'unit', 'tenant']);
+        $finance->load(['property', 'unit', 'tenant', 'job.customer']);
+
+        $svg = (new Writer(
+            new ImageRenderer(
+                new RendererStyle(120, 1, null, null, Fill::uniformColor(new Rgb(255, 255, 255), new Rgb(17, 24, 39))),
+                new SvgImageBackEnd
+            )
+        ))->writeString(route('finance.print', $finance));
+
+        $newlinePos = strpos($svg, "\n");
+        $qrSvg = $newlinePos !== false ? trim(substr($svg, $newlinePos + 1)) : trim($svg);
 
         return Inertia::render('finance/print', [
             'finance' => $finance,
+            'qrSvg' => $qrSvg,
             'company' => [
                 'name' => FinanceSetting::get('company_name', config('app.name', 'SOMFIX')),
                 'address' => FinanceSetting::get('company_address', ''),

@@ -1,9 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Printer } from 'lucide-react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowLeft, Mail, MapPin, Phone, Printer } from 'lucide-react';
+import BrandLogo from '@/components/brand-logo';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 
 type LineItem = {
+    code?: string;
     description: string;
     quantity: string | number;
     unit_price: string | number;
@@ -31,8 +32,20 @@ type Finance = {
         id: number;
         first_name: string;
         last_name: string;
-        phone?: string;
-        email?: string;
+        phone?: string | null;
+        email?: string | null;
+    } | null;
+    job?: {
+        id: number;
+        job_number: string;
+        title: string;
+        customer?: {
+            id: number;
+            name: string;
+            phone?: string | null;
+            email?: string | null;
+            address?: string | null;
+        } | null;
     } | null;
     recipient_name: string | null;
     recipient_email: string | null;
@@ -42,6 +55,7 @@ type Finance = {
 
 type PrintPageProps = {
     finance: Finance;
+    qrSvg?: string;
     company?: {
         name?: string;
         address?: string;
@@ -50,10 +64,34 @@ type PrintPageProps = {
     };
 };
 
+type SharedAuthProps = {
+    auth?: {
+        user?: {
+            name?: string;
+            email?: string;
+        } | null;
+    };
+};
+
+function splitItemCode(description: string): { code: string; name: string } {
+    const trimmed = description.trim();
+    const match = trimmed.match(/^\[([^\]]+)\]\s*(.+)$/);
+    if (match) {
+        return {
+            code: match[1].trim(),
+            name: match[2].trim(),
+        };
+    }
+
+    return {
+        code: '',
+        name: trimmed,
+    };
+}
+
 function parseLineItems(
     description: string,
     defaultAmount: string | number,
-    currency: string,
 ): LineItem[] {
     const lines = (description || '')
         .split('\n')
@@ -68,6 +106,7 @@ function parseLineItems(
             },
         ];
     }
+
     return lines.map((line) => {
         const match = line.match(
             /•\s*(.+?)\s*\(qty:\s*([\d.]+)\s*×\s*[A-Z]+\s*([\d.]+)\)/,
@@ -81,6 +120,7 @@ function parseLineItems(
                 total: (parseFloat(qty) * parseFloat(price)).toFixed(2),
             };
         }
+
         return {
             description: line.replace('•', '').trim(),
             quantity: 1,
@@ -90,7 +130,12 @@ function parseLineItems(
     });
 }
 
-export default function FinancePrint({ finance, company }: PrintPageProps) {
+export default function FinancePrint({
+    finance,
+    qrSvg,
+    company,
+}: PrintPageProps) {
+    const { auth } = usePage<SharedAuthProps>().props;
     const isInvoice = finance.type === 'invoice';
     const isQuote = finance.type === 'quote';
     const docLabel = isInvoice ? 'INVOICE' : isQuote ? 'QUOTATION' : 'FINANCE';
@@ -99,7 +144,7 @@ export default function FinancePrint({ finance, company }: PrintPageProps) {
     const totalPaid = Number(finance.paid_amount || 0);
     const balanceDue = Number(finance.balance || 0);
 
-    const items: LineItem[] =
+    const rawItems: LineItem[] =
         finance.line_items && finance.line_items.length > 0
             ? finance.line_items.map((it) => ({
                   description: it.description,
@@ -110,59 +155,98 @@ export default function FinancePrint({ finance, company }: PrintPageProps) {
                       it.total ??
                       (Number(it.quantity) * Number(it.unit_price)).toFixed(2),
               }))
-            : parseLineItems(
-                  finance.description,
-                  finance.amount,
-                  finance.currency,
-              );
+            : parseLineItems(finance.description, finance.amount);
+
+    const items = rawItems.map((item) => {
+        const { code, name } = splitItemCode(item.description);
+        return {
+            ...item,
+            code: item.code ?? code,
+            name,
+        };
+    });
+
+    const hasItemCodes = items.some((item) => item.code.length > 0);
+
+    const totalQty = items.reduce(
+        (sum, item) => sum + (Number(item.quantity) || 0),
+        0,
+    );
+    const itemsSubtotal = items.reduce(
+        (sum, item) =>
+            sum +
+            Number(
+                item.total ?? Number(item.quantity) * Number(item.unit_price),
+            ),
+        0,
+    );
+    const discountAmount =
+        itemsSubtotal > grandTotal + 0.005 ? itemsSubtotal - grandTotal : 0;
+    const subtotalAmount = discountAmount > 0 ? itemsSubtotal : grandTotal;
 
     const handlePrint = () => {
         window.print();
     };
 
-    const formatDate = (dateString: string | null | undefined) => {
+    const formatDocDate = (dateString: string | null | undefined) => {
         if (!dateString) return '—';
+        const match = String(dateString).match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) {
+            return `${match[3]}/${match[2]}/${match[1]}`;
+        }
         const date = new Date(dateString);
         if (isNaN(date.getTime())) return dateString;
-        const dateStr = date.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-        });
-        const timeStr = date.toLocaleTimeString('en-US', {
-            hour: '2-digit',
-            minute: '2-digit',
-        });
-        return `${dateStr} · ${timeStr}`;
-    };
-
-    const formatShortDate = (dateString: string | null | undefined) => {
-        if (!dateString) return '—';
-        const date = new Date(dateString);
-        if (isNaN(date.getTime())) return dateString;
-        return date.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-        });
+        const dd = String(date.getDate()).padStart(2, '0');
+        const mm = String(date.getMonth() + 1).padStart(2, '0');
+        const yyyy = date.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
     };
 
     const formatMoney = (val: number | string) => {
         const num = Number(val || 0);
-        const prefix = finance.currency === 'SOS' ? 'SOS ' : '$';
-        return `${prefix}${num.toFixed(2)}`;
+        const prefix = finance.currency === 'SOS' ? 'SOS ' : '$ ';
+        return `${prefix}${num.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        })}`;
     };
 
-    const companyName = company?.name || 'SOMFIX Property Ops';
-    const companyAddress = company?.address || 'Mogadishu, Somalia';
-    const companyPhone = company?.phone || '+252 61 000 0000';
-    const companyEmail = company?.email || 'info@somfix.com';
+    const formatQty = (val: number | string) => {
+        const num = Number(val || 0);
+        if (!Number.isFinite(num)) return String(val ?? '0');
+        return num.toLocaleString('en-US', {
+            minimumFractionDigits: num % 1 === 0 ? 1 : 2,
+            maximumFractionDigits: 2,
+        });
+    };
+
+    const companyName = company?.name?.trim() || 'SOMFIX Property Ops';
+    const companyAddress = company?.address?.trim() || 'Mogadishu, Somalia';
+    const companyPhone = company?.phone?.trim() || '+252 61 000 0000';
+    const companyEmail = company?.email?.trim() || 'info@somfix.so';
 
     const recipient =
         finance.recipient_name ||
         (finance.tenant
-            ? `${finance.tenant.first_name} ${finance.tenant.last_name}`
-            : '—');
+            ? `${finance.tenant.first_name} ${finance.tenant.last_name}`.trim()
+            : finance.job?.customer?.name || '—');
+    const recipientPhone =
+        finance.tenant?.phone || finance.job?.customer?.phone || null;
+    const recipientEmail =
+        finance.recipient_email ||
+        finance.tenant?.email ||
+        finance.job?.customer?.email ||
+        null;
+    const recipientAddress = finance.job?.customer?.address || null;
+
+    const propertyUnit = [
+        finance.property?.name,
+        finance.unit ? `Unit ${finance.unit.unit_number}` : null,
+    ]
+        .filter(Boolean)
+        .join(' · ');
+
+    const preparedBy = auth?.user?.name || null;
 
     const backUrl = isInvoice
         ? `/finance/invoices/${finance.id}`
@@ -170,18 +254,22 @@ export default function FinancePrint({ finance, company }: PrintPageProps) {
           ? `/finance/quotations/${finance.id}`
           : `/finance/${finance.id}`;
 
+    const statusLabel = finance.status
+        .replaceAll('_', ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+
     return (
         <>
             <Head title={`${docLabel} - ${finance.invoice_number}`} />
 
-            <div className="flex min-h-screen animate-in flex-col items-center justify-center bg-[#FBF9F4] p-4 duration-300 fade-in slide-in-from-bottom-3 md:p-8 dark:bg-background">
+            <div className="finance-print-page bg-neutral-100 px-3 py-5 sm:px-6 sm:py-8 dark:bg-neutral-950">
                 {/* Top Action Bar */}
-                <div className="no-print mb-4 flex w-full max-w-md items-center justify-between">
+                <div className="no-print mx-auto mb-4 flex w-full max-w-[210mm] items-center justify-between gap-3">
                     <Button
                         asChild
                         variant="outline"
                         size="sm"
-                        className="gap-1.5 bg-white text-xs shadow-xs hover:bg-muted dark:bg-card"
+                        className="gap-1.5 bg-white text-xs shadow-xs hover:bg-neutral-50 dark:bg-card"
                     >
                         <Link href={backUrl}>
                             <ArrowLeft className="h-3.5 w-3.5" />
@@ -193,175 +281,249 @@ export default function FinancePrint({ finance, company }: PrintPageProps) {
                                   : 'Details'}
                         </Link>
                     </Button>
-                    <div className="flex items-center gap-2">
-                        <Button
-                            size="sm"
-                            onClick={handlePrint}
-                            className="justify-center gap-1.5 bg-[#1f1610] text-xs text-white shadow-xs hover:bg-[#2d2117] dark:bg-primary dark:hover:bg-primary/90"
-                        >
-                            <Printer className="h-3.5 w-3.5" />
-                            Print {isInvoice ? 'Invoice' : 'Quotation'}
-                        </Button>
-                    </div>
+                    <Button
+                        size="sm"
+                        onClick={handlePrint}
+                        className="gap-1.5 bg-neutral-900 text-xs text-white shadow-xs hover:bg-neutral-800 dark:bg-primary dark:hover:bg-primary/90"
+                    >
+                        <Printer className="h-3.5 w-3.5" />
+                        Print{' '}
+                        {isInvoice
+                            ? 'Invoice'
+                            : isQuote
+                              ? 'Quotation'
+                              : 'Document'}
+                    </Button>
                 </div>
 
-                {/* Receipt / Invoice Card */}
-                <div className="mx-auto h-fit w-full max-w-md rounded-2xl border border-border/80 bg-white p-6 text-foreground shadow-sm md:p-8 dark:bg-card">
-                    {/* Header - POS / Receipt Style */}
-                    <div className="mb-4 text-center">
-                        <h1 className="text-xl font-bold tracking-tight text-foreground">
-                            {companyName}
-                        </h1>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {companyAddress} · {companyPhone}
-                        </p>
-                        {companyEmail && (
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                                {companyEmail}
-                            </p>
-                        )}
-                        <p className="mt-1 text-xs font-medium text-muted-foreground">
-                            {formatDate(finance.created_at)}
-                        </p>
-                        <div className="mt-3">
-                            <span
-                                className={`inline-block rounded-md px-3 py-0.5 text-[11px] font-semibold tracking-wider uppercase ${
-                                    isQuote
-                                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                                        : 'bg-muted text-foreground/80'
-                                }`}
-                            >
+                {/* A4 Document Sheet */}
+                <div className="finance-print-sheet mx-auto w-full max-w-[210mm] border border-neutral-200 bg-white px-7 py-7 text-neutral-900 shadow-sm sm:px-10 sm:py-9">
+                    {/* Top Corporate Header */}
+                    <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="space-y-2.5">
+                            <div className="flex flex-wrap items-center gap-4">
+                                <BrandLogo
+                                    variant="light"
+                                    className="h-14 w-auto"
+                                />
+                                <div className="space-y-0.5 text-xs text-neutral-700">
+                                    {companyName &&
+                                        !companyName
+                                            .toLowerCase()
+                                            .includes('somfix') && (
+                                            <p className="text-sm font-bold text-neutral-900">
+                                                {companyName}
+                                            </p>
+                                        )}
+                                    {companyPhone && (
+                                        <p className="flex items-center gap-1.5">
+                                            <Phone className="h-3 w-3 shrink-0 text-neutral-600" />
+                                            <span>{companyPhone}</span>
+                                        </p>
+                                    )}
+                                    {companyEmail && (
+                                        <p className="flex items-center gap-1.5">
+                                            <Mail className="h-3 w-3 shrink-0 text-neutral-600" />
+                                            <span>{companyEmail}</span>
+                                        </p>
+                                    )}
+                                    {companyAddress && (
+                                        <p className="flex items-center gap-1.5">
+                                            <MapPin className="h-3 w-3 shrink-0 text-neutral-600" />
+                                            <span>{companyAddress}</span>
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-row items-center justify-between gap-3 sm:flex-col sm:items-end sm:justify-start">
+                            {qrSvg && (
+                                <div
+                                    className="finance-print-qr h-24 w-24 shrink-0 border border-neutral-200 bg-white p-1"
+                                    aria-label={`QR code for ${finance.invoice_number}`}
+                                    dangerouslySetInnerHTML={{ __html: qrSvg }}
+                                />
+                            )}
+                            <h1 className="text-right text-2xl font-bold tracking-wider text-neutral-900 uppercase sm:text-[26px]">
                                 {docLabel}
-                            </span>
+                            </h1>
                         </div>
                     </div>
 
-                    <Separator className="my-3.5" />
+                    <div className="my-5 border-t border-neutral-300" />
 
-                    {/* Document Meta Details */}
-                    <div className="my-3 space-y-1.5 text-sm">
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">
-                                {isInvoice
-                                    ? 'Invoice #'
-                                    : isQuote
-                                      ? 'Quote #'
-                                      : 'Record #'}
-                            </span>
-                            <span className="font-semibold text-foreground">
-                                {finance.invoice_number}
-                            </span>
-                        </div>
-
-                        {finance.title && (
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">
-                                    Title
-                                </span>
-                                <span className="max-w-[220px] truncate text-right font-medium text-foreground">
-                                    {finance.title}
-                                </span>
-                            </div>
-                        )}
-
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">
-                                {isInvoice ? 'Client / Tenant' : 'Prepared For'}
-                            </span>
-                            <span className="text-right font-semibold text-foreground">
+                    {/* Recipient & Document Metadata */}
+                    <div className="grid grid-cols-1 gap-5 text-xs sm:grid-cols-12">
+                        <div className="space-y-1 sm:col-span-7">
+                            <p className="font-medium text-neutral-600">
+                                {isQuote
+                                    ? 'Quotation To:'
+                                    : isInvoice
+                                      ? 'Invoice To:'
+                                      : 'Prepared For:'}
+                            </p>
+                            <p className="text-sm font-bold tracking-wide text-neutral-900 uppercase">
                                 {recipient}
-                            </span>
+                            </p>
+                            {recipientPhone && (
+                                <p className="text-neutral-700">
+                                    <span className="font-semibold text-neutral-800">
+                                        Phone:{' '}
+                                    </span>
+                                    {recipientPhone}
+                                </p>
+                            )}
+                            {recipientEmail && (
+                                <p className="text-neutral-700">
+                                    <span className="font-semibold text-neutral-800">
+                                        Email:{' '}
+                                    </span>
+                                    {recipientEmail}
+                                </p>
+                            )}
+                            {recipientAddress && (
+                                <p className="text-neutral-700">
+                                    <span className="font-semibold text-neutral-800">
+                                        Address:{' '}
+                                    </span>
+                                    {recipientAddress}
+                                </p>
+                            )}
+                            {propertyUnit && (
+                                <p className="text-neutral-700">
+                                    <span className="font-semibold text-neutral-800">
+                                        Property / Unit:{' '}
+                                    </span>
+                                    {propertyUnit}
+                                </p>
+                            )}
+                            {finance.title && (
+                                <p className="text-neutral-700">
+                                    <span className="font-semibold text-neutral-800">
+                                        Subject:{' '}
+                                    </span>
+                                    {finance.title}
+                                </p>
+                            )}
                         </div>
 
-                        {(finance.property || finance.unit) && (
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">
-                                    Property / Unit
+                        <div className="space-y-1 sm:col-span-5">
+                            {preparedBy && (
+                                <div className="flex justify-between gap-3 sm:justify-end">
+                                    <span className="font-semibold text-neutral-700">
+                                        Username:
+                                    </span>
+                                    <span className="text-right text-neutral-900 sm:min-w-[140px]">
+                                        {preparedBy}
+                                    </span>
+                                </div>
+                            )}
+                            <div className="flex justify-between gap-3 sm:justify-end">
+                                <span className="font-semibold text-neutral-700">
+                                    {isInvoice
+                                        ? 'Invoice No:'
+                                        : isQuote
+                                          ? 'Quotation No:'
+                                          : 'Document No:'}
                                 </span>
-                                <span className="text-right font-medium text-foreground">
-                                    {[
-                                        finance.property?.name,
-                                        finance.unit
-                                            ? `Unit ${finance.unit.unit_number}`
-                                            : null,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' · ')}
-                                </span>
-                            </div>
-                        )}
-
-                        {finance.due_date && (
-                            <div className="flex justify-between">
-                                <span className="text-muted-foreground">
-                                    {isInvoice ? 'Due Date' : 'Valid Until'}
-                                </span>
-                                <span className="font-medium text-foreground">
-                                    {formatShortDate(finance.due_date)}
+                                <span className="text-right font-bold text-neutral-900 sm:min-w-[140px]">
+                                    {finance.invoice_number}
                                 </span>
                             </div>
-                        )}
-
-                        <div className="flex justify-between">
-                            <span className="text-muted-foreground">
-                                Status
-                            </span>
-                            <span className="font-medium text-foreground capitalize">
-                                {finance.status}
-                            </span>
+                            <div className="flex justify-between gap-3 sm:justify-end">
+                                <span className="font-semibold text-neutral-700">
+                                    Date:
+                                </span>
+                                <span className="text-right text-neutral-900 sm:min-w-[140px]">
+                                    {formatDocDate(finance.created_at)}
+                                </span>
+                            </div>
+                            <div className="flex justify-between gap-3 sm:justify-end">
+                                <span className="font-semibold text-neutral-700">
+                                    {isInvoice ? 'Due Date:' : 'Valid Until:'}
+                                </span>
+                                <span className="text-right text-neutral-900 sm:min-w-[140px]">
+                                    {formatDocDate(finance.due_date)}
+                                </span>
+                            </div>
+                            <div className="flex justify-between gap-3 sm:justify-end">
+                                <span className="font-semibold text-neutral-700">
+                                    Status:
+                                </span>
+                                <span className="text-right font-medium text-neutral-900 sm:min-w-[140px]">
+                                    {statusLabel}
+                                </span>
+                            </div>
                         </div>
                     </div>
 
-                    <Separator className="my-3.5" />
-
-                    {/* Items Table */}
-                    <div className="mt-3">
-                        <table className="w-full text-sm">
+                    {/* Line Items Table */}
+                    <div className="mt-6">
+                        <table className="finance-print-table w-full border-collapse text-xs sm:text-[13px]">
                             <thead>
-                                <tr className="border-b border-border">
-                                    <th className="py-2 text-left text-xs font-semibold text-muted-foreground uppercase">
-                                        Item
+                                <tr className="bg-[#4b4b4b] text-white">
+                                    <th className="w-10 px-2.5 py-2 text-left font-semibold">
+                                        No
                                     </th>
-                                    <th className="w-12 py-2 text-center text-xs font-semibold text-muted-foreground uppercase">
+                                    {hasItemCodes && (
+                                        <th className="w-28 px-2.5 py-2 text-left font-semibold">
+                                            Item Code
+                                        </th>
+                                    )}
+                                    <th className="px-2.5 py-2 text-left font-semibold">
+                                        Item Name
+                                    </th>
+                                    <th className="w-20 px-2.5 py-2 text-right font-semibold">
                                         Qty
                                     </th>
-                                    <th className="w-20 py-2 text-right text-xs font-semibold text-muted-foreground uppercase">
-                                        Price
+                                    <th className="w-24 px-2.5 py-2 text-right font-semibold">
+                                        Rate
                                     </th>
-                                    <th className="w-20 py-2 text-right text-xs font-semibold text-muted-foreground uppercase">
-                                        Total
+                                    <th className="w-28 px-2.5 py-2 text-right font-semibold">
+                                        Amount
                                     </th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {items.map((item, idx) => (
-                                    <tr
-                                        key={idx}
-                                        className="border-b border-border/50"
-                                    >
-                                        <td className="py-2 font-medium text-foreground">
-                                            {item.description}
-                                        </td>
-                                        <td className="py-2 text-center font-mono text-foreground">
-                                            {item.quantity}
-                                        </td>
-                                        <td className="py-2 text-right font-mono text-muted-foreground">
-                                            {formatMoney(item.unit_price)}
-                                        </td>
-                                        <td className="py-2 text-right font-mono font-semibold text-foreground">
-                                            {formatMoney(
-                                                item.total ??
-                                                    Number(item.quantity) *
-                                                        Number(item.unit_price),
+                                {items.map((item, idx) => {
+                                    const rowTotal =
+                                        item.total ??
+                                        Number(item.quantity) *
+                                            Number(item.unit_price);
+                                    return (
+                                        <tr
+                                            key={idx}
+                                            className="border-b border-neutral-200 even:bg-neutral-50/70"
+                                        >
+                                            <td className="px-2.5 py-2 align-top text-neutral-700 tabular-nums">
+                                                {idx + 1}
+                                            </td>
+                                            {hasItemCodes && (
+                                                <td className="px-2.5 py-2 align-top font-medium text-neutral-800">
+                                                    {item.code || ''}
+                                                </td>
                                             )}
-                                        </td>
-                                    </tr>
-                                ))}
-                                {(!items || items.length === 0) && (
+                                            <td className="px-2.5 py-2 align-top font-medium text-neutral-900">
+                                                {item.name}
+                                            </td>
+                                            <td className="px-2.5 py-2 text-right align-top text-neutral-800 tabular-nums">
+                                                {formatQty(item.quantity)}
+                                            </td>
+                                            <td className="px-2.5 py-2 text-right align-top whitespace-nowrap text-neutral-800 tabular-nums">
+                                                {formatMoney(item.unit_price)}
+                                            </td>
+                                            <td className="px-2.5 py-2 text-right align-top font-semibold whitespace-nowrap text-neutral-900 tabular-nums">
+                                                {formatMoney(rowTotal)}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                                {items.length === 0 && (
                                     <tr>
                                         <td
-                                            colSpan={4}
-                                            className="py-4 text-center text-xs text-muted-foreground"
+                                            colSpan={hasItemCodes ? 6 : 5}
+                                            className="border-b border-neutral-200 px-3 py-5 text-center text-neutral-500"
                                         >
                                             No items listed.
                                         </td>
@@ -371,150 +533,217 @@ export default function FinancePrint({ finance, company }: PrintPageProps) {
                         </table>
                     </div>
 
-                    {/* Summary */}
-                    <div className="mt-4 space-y-1.5 text-sm">
-                        <div className="flex justify-between text-muted-foreground">
-                            <span>Subtotal</span>
-                            <span className="font-mono">
-                                {formatMoney(grandTotal)}
-                            </span>
-                        </div>
-                        <Separator className="my-2" />
-                        <div className="flex justify-between pt-0.5 text-base font-bold text-foreground">
-                            <span>Total</span>
-                            <span className="font-mono">
-                                {formatMoney(grandTotal)}
-                            </span>
-                        </div>
-                        {isInvoice && (
-                            <>
-                                <div className="flex justify-between text-muted-foreground">
-                                    <span>Paid</span>
-                                    <span className="font-mono font-semibold text-emerald-600 dark:text-emerald-400">
-                                        {formatMoney(totalPaid)}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between text-muted-foreground">
-                                    <span>Balance Due</span>
-                                    <span
-                                        className={`font-mono font-semibold ${
-                                            balanceDue > 0
-                                                ? 'text-rose-600 dark:text-rose-400'
-                                                : 'text-emerald-600 dark:text-emerald-400'
-                                        }`}
-                                    >
-                                        {formatMoney(balanceDue)}
-                                    </span>
-                                </div>
-                            </>
-                        )}
+                    {/* Dark Header Summary Bar */}
+                    <div className="finance-print-avoid-break mt-6">
+                        <table className="w-full border-collapse text-xs sm:text-[13px]">
+                            <thead>
+                                <tr className="bg-[#1c1c1c] text-white">
+                                    <th className="px-3 py-2 text-center font-semibold">
+                                        Total Qty
+                                    </th>
+                                    <th className="px-3 py-2 text-center font-semibold">
+                                        Subtotal
+                                    </th>
+                                    <th className="px-3 py-2 text-center font-semibold">
+                                        Discount
+                                    </th>
+                                    {isInvoice && (
+                                        <>
+                                            <th className="px-3 py-2 text-center font-semibold">
+                                                Paid
+                                            </th>
+                                            <th className="px-3 py-2 text-center font-semibold">
+                                                Balance Due
+                                            </th>
+                                        </>
+                                    )}
+                                    <th className="px-3 py-2 text-center font-semibold">
+                                        Total
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr className="border border-t-0 border-neutral-300 bg-white">
+                                    <td className="px-3 py-2.5 text-center font-semibold text-neutral-900 tabular-nums">
+                                        {formatQty(totalQty)}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-center font-semibold whitespace-nowrap text-neutral-900 tabular-nums">
+                                        {formatMoney(subtotalAmount)}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-center font-semibold whitespace-nowrap text-neutral-900 tabular-nums">
+                                        {formatMoney(discountAmount)}
+                                    </td>
+                                    {isInvoice && (
+                                        <>
+                                            <td className="px-3 py-2.5 text-center font-semibold whitespace-nowrap text-emerald-700 tabular-nums">
+                                                {formatMoney(totalPaid)}
+                                            </td>
+                                            <td
+                                                className={`px-3 py-2.5 text-center font-semibold whitespace-nowrap tabular-nums ${
+                                                    balanceDue > 0
+                                                        ? 'text-rose-700'
+                                                        : 'text-emerald-700'
+                                                }`}
+                                            >
+                                                {formatMoney(balanceDue)}
+                                            </td>
+                                        </>
+                                    )}
+                                    <td className="px-3 py-2.5 text-center font-bold whitespace-nowrap text-neutral-900 tabular-nums">
+                                        {formatMoney(grandTotal)}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
 
-                    {(isInvoice || isQuote) && (
-                        <div className="mt-4 border-t border-border pt-3">
-                            <h2 className="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                Payment Details
-                            </h2>
-                            <div className="space-y-1.5 text-xs">
-                                <div className="flex justify-between gap-3">
-                                    <span className="text-muted-foreground">
-                                        Merchant Number
-                                    </span>
-                                    <span className="font-mono font-semibold">
-                                        65 21 09
-                                    </span>
+                    {/* Payment Details & Notes */}
+                    {(isInvoice || isQuote || finance.notes) && (
+                        <div className="finance-print-avoid-break mt-6 grid grid-cols-1 gap-4 border-t border-neutral-200 pt-4 text-xs sm:grid-cols-2">
+                            {(isInvoice || isQuote) && (
+                                <div className="space-y-1">
+                                    <h2 className="text-[11px] font-bold tracking-wider text-neutral-700 uppercase">
+                                        Payment Details
+                                    </h2>
+                                    <p className="text-neutral-700">
+                                        <span className="font-semibold text-neutral-900">
+                                            Merchant Number:{' '}
+                                        </span>
+                                        <span className="font-mono font-semibold">
+                                            65 21 09
+                                        </span>
+                                    </p>
+                                    <p className="text-neutral-700">
+                                        <span className="font-semibold text-neutral-900">
+                                            Payment Code:{' '}
+                                        </span>
+                                        <span className="font-mono font-semibold">
+                                            {'*789*652109*$#'}
+                                        </span>
+                                    </p>
+                                    <p className="text-neutral-600">
+                                        Replace $ with the amount you wish to
+                                        pay.
+                                        {isQuote &&
+                                            ' Pay only after the quotation is accepted and payment is agreed.'}
+                                    </p>
+                                    <p className="text-neutral-600">
+                                        Use{' '}
+                                        <span className="font-semibold text-neutral-800">
+                                            {finance.invoice_number}
+                                        </span>{' '}
+                                        as your payment reference.
+                                    </p>
                                 </div>
-                                <div className="flex justify-between gap-3">
-                                    <span className="text-muted-foreground">
-                                        Payment Code
-                                    </span>
-                                    <span className="font-mono font-semibold whitespace-nowrap">
-                                        {'*789*652109*$#'}
-                                    </span>
+                            )}
+
+                            {finance.notes && (
+                                <div className="space-y-1">
+                                    <h2 className="text-[11px] font-bold tracking-wider text-neutral-700 uppercase">
+                                        {isQuote
+                                            ? 'Terms & Notes'
+                                            : 'Payment Notes'}
+                                    </h2>
+                                    <p className="whitespace-pre-wrap text-neutral-700">
+                                        {finance.notes}
+                                    </p>
                                 </div>
-                                <p className="text-muted-foreground">
-                                    Replace $ with the amount you wish to pay.
-                                    {isQuote &&
-                                        ' Pay only after the quotation is accepted and payment is agreed.'}
-                                </p>
-                                <p className="text-muted-foreground">
-                                    Use {finance.invoice_number} as your payment
-                                    reference when available.
-                                </p>
-                            </div>
+                            )}
                         </div>
                     )}
 
-                    {/* Notes / Property Info */}
-                    {finance.notes && (
-                        <div className="mt-4 border-t border-border pt-3">
-                            <p className="mb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                                {isQuote ? 'Terms & Notes' : 'Payment Notes'}
-                            </p>
-                            <p className="text-xs whitespace-pre-wrap text-muted-foreground">
-                                {finance.notes}
-                            </p>
-                        </div>
-                    )}
-
-                    {/* Footer */}
-                    <div className="my-6 text-center text-xs text-muted-foreground">
-                        <p>Thank you for your business! · {companyName}</p>
-                    </div>
-
-                    {/* Print Button inside card */}
-                    <div className="no-print mt-4 flex items-center justify-center border-t border-border pt-4">
-                        <Button
-                            className="w-full justify-center gap-2 bg-[#1f1610] text-white shadow-xs hover:bg-[#2d2117] dark:bg-primary dark:hover:bg-primary/90"
-                            onClick={handlePrint}
-                        >
-                            <Printer className="h-4 w-4" />
-                            Print {isInvoice ? 'Invoice' : 'Quotation'}
-                        </Button>
+                    {/* Bottom Footer */}
+                    <div className="finance-print-avoid-break mt-6 border-t border-neutral-200 pt-3 text-center text-[11px] text-neutral-500">
+                        Thank you for your business! · {companyName}
                     </div>
                 </div>
             </div>
 
             <style>{`
+                .finance-print-qr svg {
+                    display: block;
+                    width: 100%;
+                    height: 100%;
+                }
+
+                @page {
+                    size: A4 portrait;
+                    margin: 11mm 12mm;
+                }
+
                 @media print {
-                    html, body {
-                        background: white !important;
-                        padding: 0 !important;
-                        margin: 0 !important;
-                        width: 100% !important;
-                        display: flex !important;
-                        flex-direction: column !important;
-                        align-items: center !important;
-                        justify-content: flex-start !important;
+                    @page {
+                        size: A4 portrait;
+                        margin: 11mm 12mm;
                     }
+
+                    html,
+                    body,
+                    #app,
+                    [data-slot="sidebar-wrapper"],
+                    [data-slot="sidebar-inset"] {
+                        display: block !important;
+                        width: 100% !important;
+                        min-width: 0 !important;
+                        min-height: 0 !important;
+                        height: auto !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        border: 0 !important;
+                        border-radius: 0 !important;
+                        box-shadow: none !important;
+                        overflow: visible !important;
+                        background: #ffffff !important;
+                        color: #111827 !important;
+                    }
+
+                    [data-slot="sidebar"],
+                    [data-slot="sidebar-trigger"],
+                    [data-slot="sidebar-rail"],
+                    [data-sonner-toaster],
+                    header,
+                    nav,
+                    aside,
                     .no-print {
                         display: none !important;
                     }
-                    header, nav, aside {
-                        display: none !important;
-                    }
-                    .animate-in {
+
+                    .finance-print-page {
+                        display: block !important;
                         width: 100% !important;
-                        display: flex !important;
-                        justify-content: center !important;
-                        align-items: center !important;
-                        margin: 0 auto !important;
+                        min-height: 0 !important;
+                        height: auto !important;
+                        margin: 0 !important;
                         padding: 0 !important;
-                        background: white !important;
+                        background: #ffffff !important;
                     }
-                    .max-w-md, .bg-card, .bg-white {
-                        max-width: 420px !important;
-                        margin: 0 auto !important;
-                        border: none !important;
+
+                    .finance-print-sheet {
+                        display: block !important;
+                        width: 100% !important;
+                        max-width: none !important;
+                        min-height: 0 !important;
+                        height: auto !important;
+                        margin: 0 !important;
+                        padding: 6mm 0 2mm 0 !important;
+                        border: 0 !important;
+                        border-radius: 0 !important;
                         box-shadow: none !important;
-                        padding: 12px !important;
+                        background: #ffffff !important;
+                        color: #111827 !important;
                     }
-                    @page {
-                        margin: 8mm auto;
-                        size: auto;
+
+                    .finance-print-table thead {
+                        display: table-header-group;
                     }
+
+                    .finance-print-table tr,
+                    .finance-print-avoid-break {
+                        break-inside: avoid;
+                        page-break-inside: avoid;
+                    }
+
                     * {
-                        page-break-inside: avoid !important;
                         -webkit-print-color-adjust: exact !important;
                         print-color-adjust: exact !important;
                     }

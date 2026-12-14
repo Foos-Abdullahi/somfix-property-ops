@@ -153,3 +153,30 @@ it('offers sales customers on the invoice and quotation forms', function () {
         $this->get($url)->assertOk()->assertInertia(fn (Assert $p) => $p->has('customers', 1)->where('customers.0.name', 'Acme Fixes'));
     }
 });
+
+it('renders printable invoice and quotation pages with QR SVG and customer details', function () {
+    [$job, $invoice] = billedJob();
+    $quote = Finance::factory()->create([
+        'type' => 'quote',
+        'status' => 'sent',
+        'job_id' => $job->id,
+        'amount' => 192,
+        'paid_amount' => 0,
+        'balance' => 192,
+        'description' => '• [KMF] KUMUSATO MDF (qty: 8 × USD 24.00)',
+    ]);
+
+    $this->actingAs(financeUser());
+
+    foreach ([$invoice, $quote] as $doc) {
+        $this->get('/finance/'.$doc->id.'/print')
+            ->assertOk()
+            ->assertInertia(fn (Assert $p) => $p
+                ->component('finance/print')
+                ->where('finance.id', $doc->id)
+                ->where('finance.job.customer.name', 'Khadra')
+                ->where('qrSvg', fn (string $svg) => str_contains($svg, '<svg'))
+                ->has('company.name')
+            );
+    }
+});
