@@ -80,11 +80,12 @@ const financeNavItems: NavItem[] = [
     { title: 'Finance Settings', href: '/finance/settings' },
 ];
 
-const reportsNavItem: NavItem = {
-    title: 'Reports',
-    href: reportsIndex(),
-    icon: BarChart3,
-};
+const reportsNavItems: NavItem[] = [
+    { title: 'Overview', href: reportsIndex() },
+    { title: 'Sales', href: '/reports/sales' },
+    { title: 'Unpaid Invoices', href: '/reports/unpaid-invoices' },
+    { title: 'Quotations', href: '/reports/quotations' },
+];
 
 const systemNavItems: NavItem[] = [
     { title: 'General Settings', href: '/settings-general' },
@@ -150,9 +151,11 @@ export function AppSidebar() {
                     icon={Wallet}
                     items={visible(financeNavItems)}
                 />
-                {visible([reportsNavItem]).length > 0 && (
-                    <NavSingle item={reportsNavItem} />
-                )}
+                <NavSection
+                    label="Reports"
+                    icon={BarChart3}
+                    items={visible(reportsNavItems)}
+                />
                 <NavSection
                     label="Settings"
                     icon={Settings}

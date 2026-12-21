@@ -157,6 +157,12 @@ Route::middleware('auth')->group(function () {
     Route::get('finance', fn (Request $request) => redirect()->route('finance.index', $request->query()))->name('finance.legacy');
     Route::resource('finance', FinanceController::class)->except(['index']);
     Route::get('reports', [ReportsController::class, 'index'])->name('reports.index');
+    Route::get('reports/sales', [ReportsController::class, 'sales'])->name('reports.sales.index');
+    Route::get('reports/sales/export', [ReportsController::class, 'exportSales'])->name('reports.sales.export.show');
+    Route::get('reports/unpaid-invoices', [ReportsController::class, 'unpaidInvoices'])->name('reports.unpaid-invoices.index');
+    Route::get('reports/unpaid-invoices/export', [ReportsController::class, 'exportUnpaidInvoices'])->name('reports.unpaid-invoices.export.show');
+    Route::get('reports/quotations', [ReportsController::class, 'quotations'])->name('reports.quotations.index');
+    Route::get('reports/quotations/export', [ReportsController::class, 'exportQuotations'])->name('reports.quotations.export.show');
     // Named *.show so EnforceAccess treats the download as a view action (reports.view).
     Route::get('reports/download', [ReportsController::class, 'export'])->name('reports.download.show');
 });

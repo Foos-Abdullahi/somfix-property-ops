@@ -37,7 +37,9 @@ class UpdateFinanceRequest extends StoreFinanceRequest
             'balance' => ['sometimes', 'numeric', 'min:0'],
             'due_date' => ['nullable', 'date'],
             'paid_date' => ['nullable', 'date'],
-            'status' => ['sometimes', Rule::in(['draft', 'sent', 'paid', 'overdue', 'cancelled'])],
+            'status' => ['sometimes', Rule::in($this->routeIs('finance.quotations.update')
+                ? ['draft', 'sent', 'accepted', 'rejected', 'expired', 'cancelled']
+                : ['draft', 'sent', 'paid', 'overdue', 'cancelled'])],
             'property_id' => ['nullable', 'exists:properties,id'],
             'unit_id' => ['nullable', 'exists:units,id'],
             'tenant_id' => ['nullable', 'exists:tenants,id'],

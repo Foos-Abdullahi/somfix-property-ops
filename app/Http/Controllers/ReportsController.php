@@ -11,6 +11,8 @@ use App\Models\ServiceTeam;
 use App\Models\Tenant;
 use App\Models\Unit;
 use App\Models\WorkOrder;
+use App\Services\Reports\BusinessReports;
+use App\Services\Reports\ReportExport;
 use App\Support\SimplePdf;
 use Inertia\Inertia;
 use Illuminate\Http\Request;
@@ -64,6 +66,74 @@ class ReportsController extends Controller
                 'outOfStock' => Inventory::where('status', 'out_of_stock')->count(),
             ],
         ]);
+    }
+
+    /**
+     * Sales per day, week or month.
+     */
+    public function sales(Request $request, BusinessReports $reports): Response
+    {
+        return Inertia::render('reports/sales', $this->salesData($request, $reports));
+    }
+
+    public function exportSales(Request $request, BusinessReports $reports, ReportExport $export): StreamedResponse|HttpResponse
+    {
+        $data = $this->salesData($request, $reports);
+
+        return $export->download($data, (string) $request->query('format'), 'somfix-sales-per-'.$data['period']);
+    }
+
+    /**
+     * Invoices that were sent but are not fully paid yet.
+     */
+    public function unpaidInvoices(Request $request, BusinessReports $reports): Response
+    {
+        return Inertia::render('reports/unpaid-invoices', $reports->unpaidInvoices(
+            $reports->currency($request->query('currency')),
+            $request->query('aging'),
+        ));
+    }
+
+    public function exportUnpaidInvoices(Request $request, BusinessReports $reports, ReportExport $export): StreamedResponse|HttpResponse
+    {
+        $data = $reports->unpaidInvoices($reports->currency($request->query('currency')), $request->query('aging'));
+
+        return $export->download($data, (string) $request->query('format'), 'somfix-unpaid-invoices');
+    }
+
+    /**
+     * Quotations that are sent, accepted or rejected.
+     */
+    public function quotations(Request $request, BusinessReports $reports): Response
+    {
+        return Inertia::render('reports/quotations', $this->quotationData($request, $reports));
+    }
+
+    public function exportQuotations(Request $request, BusinessReports $reports, ReportExport $export): StreamedResponse|HttpResponse
+    {
+        return $export->download($this->quotationData($request, $reports), (string) $request->query('format'), 'somfix-quotations');
+    }
+
+    /** @return array<string, mixed> */
+    private function salesData(Request $request, BusinessReports $reports): array
+    {
+        return $reports->sales(
+            $reports->period($request->query('period')),
+            $request->query('from'),
+            $request->query('to'),
+            $reports->currency($request->query('currency')),
+        );
+    }
+
+    /** @return array<string, mixed> */
+    private function quotationData(Request $request, BusinessReports $reports): array
+    {
+        return $reports->quotations(
+            $reports->currency($request->query('currency')),
+            $request->query('status'),
+            $request->query('from'),
+            $request->query('to'),
+        );
     }
 
     /**

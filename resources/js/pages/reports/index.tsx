@@ -14,6 +14,8 @@ import {
     ClipboardList,
     Download,
     FileText,
+    FileWarning,
+    BarChart3,
 } from 'lucide-react';
 import {
     Card,
@@ -146,6 +148,29 @@ export default function ReportsIndex({
                     </div>
                 </div>
                 <StatsCard sections={topMetrics} />
+
+                <section aria-label="Detailed reports" className="mt-6 grid gap-3 md:grid-cols-3">
+                    {[
+                        { href: '/reports/sales', title: 'Sales', text: 'Invoiced and collected per day, week and month.', icon: BarChart3 },
+                        { href: '/reports/unpaid-invoices', title: 'Unpaid invoices', text: 'Who owes what, and how late it is.', icon: FileWarning },
+                        { href: '/reports/quotations', title: 'Quotations', text: 'Sent, accepted and rejected, with win rate.', icon: FileText },
+                    ].map(({ href, title, text, icon: Icon }) => (
+                        <Link
+                            key={href}
+                            href={href}
+                            prefetch
+                            className="group flex items-start gap-3 rounded-xl border border-border/70 bg-card p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                        >
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+                                <Icon className="size-4" />
+                            </span>
+                            <span className="min-w-0">
+                                <span className="block text-sm font-semibold group-hover:text-primary">{title}</span>
+                                <span className="mt-0.5 block text-xs text-muted-foreground">{text}</span>
+                            </span>
+                        </Link>
+                    ))}
+                </section>
 
                 <div className="mt-6 space-y-6 motion-safe:animate-in motion-safe:duration-700 motion-safe:slide-in-from-bottom-5 motion-safe:fade-in">
                     <section className="grid gap-6 lg:grid-cols-3">

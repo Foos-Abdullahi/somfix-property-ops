@@ -48,7 +48,7 @@ type QuotationRecord = {
     balance: string;
     due_date: string | null;
     paid_date: string | null;
-    status: 'draft' | 'sent' | 'paid' | 'cancelled';
+    status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'cancelled';
     property_id: number | null;
     unit_id: number | null;
     tenant_id: number | null;
@@ -69,7 +69,7 @@ type QuoteFormValues = {
     balance: string;
     due_date: string;
     paid_date: string;
-    status: 'draft' | 'sent' | 'paid' | 'cancelled';
+    status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'cancelled';
     property_id: string;
     unit_id: string;
     tenant_id: string;
@@ -465,7 +465,9 @@ export default function EditQuotePage({
                                         {[
                                             'draft',
                                             'sent',
-                                            'paid',
+                                            'accepted',
+                                            'rejected',
+                                            'expired',
                                             'cancelled',
                                         ].map((s) => (
                                             <SelectItem key={s} value={s}>

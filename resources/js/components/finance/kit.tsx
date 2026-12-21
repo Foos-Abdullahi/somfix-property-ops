@@ -146,8 +146,8 @@ export function EmptyState({ icon: Icon, title, description, action }: { icon: L
 const statusTone: Record<string, string> = {
     paid: badgeToneClasses.success, completed: badgeToneClasses.success, received: badgeToneClasses.success, active: badgeToneClasses.success, accepted: badgeToneClasses.success, in: badgeToneClasses.success,
     pending: badgeToneClasses.warning, partially_paid: badgeToneClasses.warning, sent: badgeToneClasses.info, in_progress: badgeToneClasses.progress,
-    overdue: badgeToneClasses.danger, out: badgeToneClasses.danger,
-    draft: badgeToneClasses.neutral, cancelled: badgeToneClasses.neutral, inactive: badgeToneClasses.neutral,
+    overdue: badgeToneClasses.danger, rejected: badgeToneClasses.danger, out: badgeToneClasses.danger,
+    draft: badgeToneClasses.neutral, expired: badgeToneClasses.neutral, cancelled: badgeToneClasses.neutral, inactive: badgeToneClasses.neutral,
 };
 
 export function StatusBadge({ status, className }: { status: string | null | undefined; className?: string }) {
