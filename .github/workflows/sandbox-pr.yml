@@ -1,0 +1,40 @@
+name: Open sandbox pull request
+
+# Every push to development opens (or reuses) a pull request development -> sandbox.
+# It never merges and never deploys: a human reviews and merges the PR.
+# Requires: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+
+on:
+  push:
+    branches:
+      - development
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: sandbox-pr
+  cancel-in-progress: false
+
+jobs:
+  open-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Open or update the PR
+        run: |
+          existing=$(gh pr list --base sandbox --head development --state open --json number --jq '.[0].number // empty')
+          if [[ -n "$existing" ]]; then
+            echo "PR #$existing already open; the new commits were added to it."
+            exit 0
+          fi
+
+          body=$(printf 'Automated PR from `development` to `sandbox`.\n\nLatest commit: %s\n\nReview, then merge to update sandbox.' "$GITHUB_SHA")
+          if ! gh pr create --base sandbox --head development \
+              --title "Sandbox: development changes" --body "$body"; then
+            echo "No PR created (development may have no new commits over sandbox)."
+          fi
