@@ -17,3 +17,10 @@ Never put the cPanel password in the repo, workflows, or chat history. Rotate it
 `.github/workflows/sandbox-pr.yml` opens a PR `development` -> `sandbox` on every push to `development`.
 It never merges or deploys. Enable once: GitHub > Settings > Actions > General >
 "Allow GitHub Actions to create and approve pull requests".
+
+## Auto-deploy on merge to sandbox
+
+`.github/workflows/deploy-sandbox-cpanel.yml` deploys the live site when a PR is merged into `sandbox`.
+Setup once: cPanel > Manage API Tokens > create token; GitHub > Settings > Secrets and variables > Actions:
+secret `CPANEL_API_TOKEN`; variables `CPANEL_USER` and `CPANEL_REPO_ROOT` (path of the repo in cPanel).
+The cPanel repository must have the `sandbox` branch checked out.

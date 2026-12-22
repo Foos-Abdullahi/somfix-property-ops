@@ -1,0 +1,63 @@
+name: Deploy sandbox to live site (cPanel)
+
+# Runs when a pull request is merged into sandbox (any push to sandbox).
+# Asks cPanel Git Version Control to pull the branch and run .cpanel.yml.
+#
+# One-time setup:
+#   Secret   CPANEL_API_TOKEN : cPanel > Manage API Tokens
+#   Variable CPANEL_USER      : cPanel username that owns the token
+#   Variable CPANEL_REPO_ROOT : absolute repo path in cPanel, e.g. /home/somfix/repositories/somfix-property-ops
+#   The cPanel repository must have `sandbox` checked out.
+
+on:
+  push:
+    branches:
+      - sandbox
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpanel-live-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://somfix.so
+    env:
+      CPANEL_HOST: somfix.so
+      CPANEL_USER: ${{ vars.CPANEL_USER }}
+      CPANEL_TOKEN: ${{ secrets.CPANEL_API_TOKEN }}
+      REPO_ROOT: ${{ vars.CPANEL_REPO_ROOT }}
+    steps:
+      - name: Check configuration
+        run: |
+          test -n "$CPANEL_USER" && test -n "$CPANEL_TOKEN" && test -n "$REPO_ROOT" || {
+            echo '::error::Set CPANEL_API_TOKEN secret and CPANEL_USER, CPANEL_REPO_ROOT variables.'; exit 1; }
+          [[ "$REPO_ROOT" =~ ^/home/[a-zA-Z0-9_-]+/[a-zA-Z0-9_/.-]+$ ]]
+
+      - name: Pull sandbox in cPanel
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 120 -G \
+            -H "Authorization: cpanel $CPANEL_USER:$CPANEL_TOKEN" \
+            --data-urlencode "repository_root=$REPO_ROOT" \
+            --data-urlencode "branch=sandbox" \
+            "https://$CPANEL_HOST:2083/execute/VersionControl/update" | tee update.json
+          grep -q '"status":1' update.json
+
+      - name: Deploy HEAD commit
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 120 -G \
+            -H "Authorization: cpanel $CPANEL_USER:$CPANEL_TOKEN" \
+            --data-urlencode "repository_root=$REPO_ROOT" \
+            "https://$CPANEL_HOST:2083/execute/VersionControlDeployment/create" | tee deploy.json
+          grep -q '"status":1' deploy.json
+
+      - name: Health check
+        run: |
+          sleep 45
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 --max-time 20 "https://$CPANEL_HOST/up" >/dev/null
