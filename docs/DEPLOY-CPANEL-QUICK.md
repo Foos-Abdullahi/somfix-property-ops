@@ -29,7 +29,10 @@ A cPanel cron job runs every minute:
 and runs `scripts/deploy-cpanel-git.sh` (same as Deploy HEAD Commit). Log: `/home/somfix/cron-deploy.log`.
 It refuses to deploy if `public/build/manifest.json` references files that are not committed.
 
-Frontend changes: run `npm run build` and commit with `git add -f public/build` (it is gitignored); the server builds nothing.
+Frontend changes: `.github/workflows/build-assets.yml` rebuilds `public/build` on GitHub and commits it to
+`development` after any push that touches `resources/`, `routes/`, `app/Http/` or the JS/Composer config
+(a bot commit "Publish frontend assets (automated build)"). The server builds nothing, so wait for that commit
+before merging the `development` -> `sandbox` PR. Manual fallback: `npm run build` then `git add -f public/build`.
 Stop auto-deploy: delete the cron job in cPanel > Cron Jobs.
 
 Auto-deploy verified 2026-12-23.
