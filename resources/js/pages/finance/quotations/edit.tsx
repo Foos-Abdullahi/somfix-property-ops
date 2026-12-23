@@ -9,7 +9,10 @@ import {
     User,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { CustomerPicker, type CustomerOption } from '@/components/finance/customer-picker';
+import {
+    CustomerPicker,
+    type CustomerOption,
+} from '@/components/finance/customer-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,13 +45,19 @@ type QuotationRecord = {
     title: string;
     description: string;
     type: string;
-    currency: 'USD' | 'SOS';
+    currency: 'USD';
     amount: string;
     paid_amount: string;
     balance: string;
     due_date: string | null;
     paid_date: string | null;
-    status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'cancelled';
+    status:
+        | 'draft'
+        | 'sent'
+        | 'accepted'
+        | 'rejected'
+        | 'expired'
+        | 'cancelled';
     property_id: number | null;
     unit_id: number | null;
     tenant_id: number | null;
@@ -63,13 +72,19 @@ type QuoteFormValues = {
     title: string;
     description: string;
     type: 'quote';
-    currency: 'USD' | 'SOS';
+    currency: 'USD';
     amount: string;
     paid_amount: string;
     balance: string;
     due_date: string;
     paid_date: string;
-    status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'cancelled';
+    status:
+        | 'draft'
+        | 'sent'
+        | 'accepted'
+        | 'rejected'
+        | 'expired'
+        | 'cancelled';
     property_id: string;
     unit_id: string;
     tenant_id: string;
@@ -120,7 +135,7 @@ export default function EditQuotePage({
         title: finance.title || '',
         description: finance.description || '',
         type: 'quote',
-        currency: finance.currency || 'USD',
+        currency: 'USD',
         amount: String(finance.amount || '0.00'),
         paid_amount: '0.00',
         balance: String(finance.amount || '0.00'),
@@ -249,8 +264,14 @@ export default function EditQuotePage({
                                     className={inputClass}
                                     onPick={(customer) => {
                                         if (!customer) return;
-                                        form.setData('recipient_name', customer.name);
-                                        form.setData('recipient_email', customer.email ?? '');
+                                        form.setData(
+                                            'recipient_name',
+                                            customer.name,
+                                        );
+                                        form.setData(
+                                            'recipient_email',
+                                            customer.email ?? '',
+                                        );
                                     }}
                                 />
                                 <div className="space-y-2">
@@ -429,9 +450,6 @@ export default function EditQuotePage({
                                     <SelectContent>
                                         <SelectItem value="USD">
                                             USD ($)
-                                        </SelectItem>
-                                        <SelectItem value="SOS">
-                                            SOS (Sh.)
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>

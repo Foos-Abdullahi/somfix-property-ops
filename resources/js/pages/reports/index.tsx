@@ -142,18 +142,38 @@ export default function ReportsIndex({
                         </Button>
                         {canViewFinance && (
                             <Button asChild variant="outline" size="sm">
-                                <Link href="/finance-report">Finance reports</Link>
+                                <Link href="/finance-report">
+                                    Finance reports
+                                </Link>
                             </Button>
                         )}
                     </div>
                 </div>
                 <StatsCard sections={topMetrics} />
 
-                <section aria-label="Detailed reports" className="mt-6 grid gap-3 md:grid-cols-3">
+                <section
+                    aria-label="Detailed reports"
+                    className="mt-6 grid gap-3 md:grid-cols-3"
+                >
                     {[
-                        { href: '/reports/sales', title: 'Sales', text: 'Invoiced and collected per day, week and month.', icon: BarChart3 },
-                        { href: '/reports/unpaid-invoices', title: 'Unpaid invoices', text: 'Who owes what, and how late it is.', icon: FileWarning },
-                        { href: '/reports/quotations', title: 'Quotations', text: 'Sent, accepted and rejected, with win rate.', icon: FileText },
+                        {
+                            href: '/reports/sales',
+                            title: 'Sales',
+                            text: 'Invoiced and collected per day, week and month.',
+                            icon: BarChart3,
+                        },
+                        {
+                            href: '/reports/unpaid-invoices',
+                            title: 'Unpaid invoices',
+                            text: 'Who owes what, and how late it is.',
+                            icon: FileWarning,
+                        },
+                        {
+                            href: '/reports/quotations',
+                            title: 'Quotations',
+                            text: 'Sent, accepted and rejected, with win rate.',
+                            icon: FileText,
+                        },
                     ].map(({ href, title, text, icon: Icon }) => (
                         <Link
                             key={href}
@@ -165,8 +185,12 @@ export default function ReportsIndex({
                                 <Icon className="size-4" />
                             </span>
                             <span className="min-w-0">
-                                <span className="block text-sm font-semibold group-hover:text-primary">{title}</span>
-                                <span className="mt-0.5 block text-xs text-muted-foreground">{text}</span>
+                                <span className="block text-sm font-semibold group-hover:text-primary">
+                                    {title}
+                                </span>
+                                <span className="mt-0.5 block text-xs text-muted-foreground">
+                                    {text}
+                                </span>
                             </span>
                         </Link>
                     ))}

@@ -58,7 +58,7 @@ The **Service List** (`/service-list`) is the single list of services SOMFIX off
 
 How it connects to the rest of the system:
 
-1. **Service List** – only *active* services appear in the "Service needed" dropdown on the public website and in the customer account portal. "Not sure" is always available.
+1. **Service List** – only _active_ services appear in the "Service needed" dropdown on the public website and in the customer account portal. "Not sure" is always available.
 2. **Website / customer request** – the customer picks a service; the request is saved under Website Requests.
 3. **Convert to lead** – staff convert the request. This creates (or reuses) the **Customer** by phone and a **Lead** whose service is the chosen service and whose estimated value starts at the service's price.
 4. **Lead → Job → Work order → Invoice → Payment** – the normal sales and finance workflow continues from the lead.

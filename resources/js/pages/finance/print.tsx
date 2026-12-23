@@ -204,7 +204,7 @@ export default function FinancePrint({
 
     const formatMoney = (val: number | string) => {
         const num = Number(val || 0);
-        const prefix = finance.currency === 'SOS' ? 'SOS ' : '$ ';
+        const prefix = '$ ';
         return `${prefix}${num.toLocaleString('en-US', {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,

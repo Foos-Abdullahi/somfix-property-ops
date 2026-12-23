@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
  */
 class BusinessReports
 {
-    public const CURRENCIES = ['USD', 'SOS'];
+    public const CURRENCIES = ['USD'];
 
     public const PERIODS = ['day', 'week', 'month'];
 

@@ -10,7 +10,10 @@ import {
 } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FormEvent } from 'react';
-import { CustomerPicker, type CustomerOption } from '@/components/finance/customer-picker';
+import {
+    CustomerPicker,
+    type CustomerOption,
+} from '@/components/finance/customer-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,7 +46,7 @@ type InvoiceRecord = {
     title: string;
     description: string;
     type: string;
-    currency: 'USD' | 'SOS';
+    currency: 'USD';
     amount: string;
     paid_amount: string;
     balance: string;
@@ -64,7 +67,7 @@ type InvoiceFormValues = {
     title: string;
     description: string;
     type: 'invoice';
-    currency: 'USD' | 'SOS';
+    currency: 'USD';
     amount: string;
     paid_amount: string;
     balance: string;
@@ -121,7 +124,7 @@ export default function EditInvoicePage({
         title: finance.title || '',
         description: finance.description || '',
         type: 'invoice',
-        currency: finance.currency || 'USD',
+        currency: 'USD',
         amount: String(finance.amount || '0.00'),
         paid_amount: String(finance.paid_amount || '0.00'),
         balance: String(finance.balance || '0.00'),
@@ -264,8 +267,14 @@ export default function EditInvoicePage({
                                     className={inputClass}
                                     onPick={(customer) => {
                                         if (!customer) return;
-                                        form.setData('recipient_name', customer.name);
-                                        form.setData('recipient_email', customer.email ?? '');
+                                        form.setData(
+                                            'recipient_name',
+                                            customer.name,
+                                        );
+                                        form.setData(
+                                            'recipient_email',
+                                            customer.email ?? '',
+                                        );
                                     }}
                                 />
                                 <div className="space-y-2">
@@ -450,9 +459,6 @@ export default function EditInvoicePage({
                                     <SelectContent>
                                         <SelectItem value="USD">
                                             USD ($)
-                                        </SelectItem>
-                                        <SelectItem value="SOS">
-                                            SOS (Sh.)
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>

@@ -39,7 +39,9 @@ export function NavSection({ label, icon: Icon, items }: NavSectionProps) {
     // link such as /sales is not highlighted while /sales/leads is open.
     const activeHref = items
         .map((item) => toUrl(item.href).split('?')[0])
-        .filter((href) => currentUrl === href || currentUrl.startsWith(href + '/'))
+        .filter(
+            (href) => currentUrl === href || currentUrl.startsWith(href + '/'),
+        )
         .sort((a, b) => b.length - a.length)[0];
 
     const hasActive = Boolean(activeHref);

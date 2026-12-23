@@ -9,7 +9,10 @@ import {
     User,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { CustomerPicker, type CustomerOption } from '@/components/finance/customer-picker';
+import {
+    CustomerPicker,
+    type CustomerOption,
+} from '@/components/finance/customer-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,7 +44,7 @@ type QuoteFormValues = {
     title: string;
     description: string;
     type: 'quote';
-    currency: 'USD' | 'SOS';
+    currency: 'USD';
     amount: string;
     paid_amount: string;
     balance: string;
@@ -343,9 +346,18 @@ export default function CreateQuotePage({
                                     className={inputClass}
                                     onPick={(customer) => {
                                         if (!customer) return;
-                                        form.setData('recipient_name', customer.name);
-                                        form.setData('recipient_email', customer.email ?? '');
-                                        form.setData('_recipient_address', customer.address ?? '');
+                                        form.setData(
+                                            'recipient_name',
+                                            customer.name,
+                                        );
+                                        form.setData(
+                                            'recipient_email',
+                                            customer.email ?? '',
+                                        );
+                                        form.setData(
+                                            '_recipient_address',
+                                            customer.address ?? '',
+                                        );
                                     }}
                                 />
                                 <div className="space-y-2">
@@ -488,9 +500,6 @@ export default function CreateQuotePage({
                                     <SelectContent>
                                         <SelectItem value="USD">
                                             USD ($)
-                                        </SelectItem>
-                                        <SelectItem value="SOS">
-                                            SOS (Sh.)
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>

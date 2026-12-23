@@ -1,7 +1,7 @@
-import { Plus } from "lucide-react";
-import { useState } from "react";
-import type { FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { Plus } from 'lucide-react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -9,16 +9,16 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
     SelectItem,
     SelectTrigger,
     SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
 
 export type CustomerOption = {
     id: number;
@@ -26,19 +26,19 @@ export type CustomerOption = {
     phone?: string | null;
 };
 
-const NONE = "__none__";
-const ADD = "__add__";
+const NONE = '__none__';
+const ADD = '__add__';
 
 const fieldClass =
-    "h-10 rounded-xl border-border/70 bg-background shadow-none focus-visible:ring-primary/20";
+    'h-10 rounded-xl border-border/70 bg-background shadow-none focus-visible:ring-primary/20';
 
 function xsrfToken(): string {
     const token = document.cookie
-        .split("; ")
-        .find((cookie) => cookie.startsWith("XSRF-TOKEN="))
-        ?.slice("XSRF-TOKEN=".length);
+        .split('; ')
+        .find((cookie) => cookie.startsWith('XSRF-TOKEN='))
+        ?.slice('XSRF-TOKEN='.length);
 
-    return decodeURIComponent(token ?? "");
+    return decodeURIComponent(token ?? '');
 }
 
 type Props = {
@@ -55,8 +55,8 @@ type Props = {
  * customer is added to the list and selected immediately.
  */
 export function CustomerSelect({
-    id = "customer_id",
-    label = "Customer (optional)",
+    id = 'customer_id',
+    label = 'Customer (optional)',
     value,
     customers,
     onChange,
@@ -64,9 +64,9 @@ export function CustomerSelect({
 }: Props) {
     const [extra, setExtra] = useState<CustomerOption[]>([]);
     const [open, setOpen] = useState(false);
-    const [name, setName] = useState("");
-    const [phone, setPhone] = useState("");
-    const [type, setType] = useState("individual");
+    const [name, setName] = useState('');
+    const [phone, setPhone] = useState('');
+    const [type, setType] = useState('individual');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [busy, setBusy] = useState(false);
 
@@ -76,9 +76,9 @@ export function CustomerSelect({
     ];
 
     function reset(): void {
-        setName("");
-        setPhone("");
-        setType("individual");
+        setName('');
+        setPhone('');
+        setType('individual');
         setErrors({});
     }
 
@@ -94,20 +94,20 @@ export function CustomerSelect({
         setErrors({});
 
         try {
-            const response = await fetch("/sales/customers/quick", {
-                method: "POST",
-                credentials: "same-origin",
+            const response = await fetch('/sales/customers/quick', {
+                method: 'POST',
+                credentials: 'same-origin',
                 headers: {
-                    Accept: "application/json",
-                    "Content-Type": "application/json",
-                    "X-XSRF-TOKEN": xsrfToken(),
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': xsrfToken(),
                 },
                 body: JSON.stringify({ name, phone, type }),
             });
 
             if (response.status === 403) {
                 setErrors({
-                    form: "You do not have permission to add customers.",
+                    form: 'You do not have permission to add customers.',
                 });
 
                 return;
@@ -126,7 +126,7 @@ export function CustomerSelect({
                 setErrors(
                     Object.keys(fieldErrors).length
                         ? fieldErrors
-                        : { form: "Could not save the customer. Try again." },
+                        : { form: 'Could not save the customer. Try again.' },
                 );
 
                 return;
@@ -138,7 +138,7 @@ export function CustomerSelect({
             setOpen(false);
             reset();
         } catch {
-            setErrors({ form: "Network error. Check your connection." });
+            setErrors({ form: 'Network error. Check your connection.' });
         } finally {
             setBusy(false);
         }
@@ -156,7 +156,7 @@ export function CustomerSelect({
                         return;
                     }
 
-                    onChange(next === NONE ? "" : next);
+                    onChange(next === NONE ? '' : next);
                 }}
             >
                 <SelectTrigger
@@ -174,7 +174,7 @@ export function CustomerSelect({
                             value={String(customer.id)}
                         >
                             {customer.name}
-                            {customer.phone ? ` · ${customer.phone}` : ""}
+                            {customer.phone ? ` · ${customer.phone}` : ''}
                         </SelectItem>
                     ))}
                     <SelectItem
@@ -271,7 +271,7 @@ export function CustomerSelect({
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={busy}>
-                                {busy ? "Saving..." : "Save customer"}
+                                {busy ? 'Saving...' : 'Save customer'}
                             </Button>
                         </DialogFooter>
                     </form>

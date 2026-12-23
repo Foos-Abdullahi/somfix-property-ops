@@ -17,12 +17,7 @@ import {
     StatusBadge,
 } from '@/components/finance/kit';
 import { Input } from '@/components/ui/input';
-import {
-    CurrencyToggle,
-    ExportButtons,
-    money,
-    visit,
-} from '@/components/reports/report-kit';
+import { ExportButtons, money, visit } from '@/components/reports/report-kit';
 import { cn } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
@@ -101,12 +96,6 @@ export default function UnpaidInvoices({
                     description="Every invoice that has been sent but not paid in full, oldest first, so you know who to chase."
                     actions={
                         <>
-                            <CurrencyToggle
-                                value={currency}
-                                onChange={(v) =>
-                                    go({ currency: v, aging: null })
-                                }
-                            />
                             <ExportButtons
                                 path={PATH}
                                 params={{ currency, aging }}

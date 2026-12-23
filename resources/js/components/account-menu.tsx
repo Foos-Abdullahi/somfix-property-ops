@@ -1,5 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown, LayoutDashboard, LogIn, LogOut, UserRound, Wrench } from 'lucide-react';
+import {
+    ChevronDown,
+    LayoutDashboard,
+    LogIn,
+    LogOut,
+    UserRound,
+    Wrench,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -36,9 +43,7 @@ export default function AccountMenu({
     }
 
     const standardUser = user.role?.slug === 'standard-user';
-    const accountUrl = standardUser
-        ? '/myaccount?tab=profile'
-        : '/dashboard';
+    const accountUrl = standardUser ? '/myaccount?tab=profile' : '/dashboard';
     const initials = user.name
         .split(/\s+/)
         .slice(0, 2)

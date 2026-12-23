@@ -107,19 +107,34 @@ export default function MaintenanceShow({
                     fields: [
                         {
                             label: 'Property',
-                            value: maintenance.property?.name ?? 'Not a managed property',
+                            value:
+                                maintenance.property?.name ??
+                                'Not a managed property',
                         },
                         { label: 'Location', value: maintenance.location },
                         { label: 'Unit', value: maintenance.unit?.unit_number },
-                        { label: 'Customer', value: maintenance.customer?.name },
+                        {
+                            label: 'Customer',
+                            value: maintenance.customer?.name,
+                        },
                         {
                             label: 'Tenant',
                             value: maintenance.tenant
                                 ? `${maintenance.tenant.first_name} ${maintenance.tenant.last_name}`
                                 : null,
                         },
-                        { label: 'Email', value: maintenance.tenant?.email ?? maintenance.customer?.email },
-                        { label: 'Phone', value: maintenance.tenant?.phone ?? maintenance.customer?.phone },
+                        {
+                            label: 'Email',
+                            value:
+                                maintenance.tenant?.email ??
+                                maintenance.customer?.email,
+                        },
+                        {
+                            label: 'Phone',
+                            value:
+                                maintenance.tenant?.phone ??
+                                maintenance.customer?.phone,
+                        },
                     ],
                 },
             ]}
