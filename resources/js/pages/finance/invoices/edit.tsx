@@ -10,7 +10,10 @@ import {
 } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FormEvent } from 'react';
-import { CustomerPicker, type CustomerOption } from '@/components/finance/customer-picker';
+import {
+    CustomerPicker,
+    type CustomerOption,
+} from '@/components/finance/customer-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -264,8 +267,14 @@ export default function EditInvoicePage({
                                     className={inputClass}
                                     onPick={(customer) => {
                                         if (!customer) return;
-                                        form.setData('recipient_name', customer.name);
-                                        form.setData('recipient_email', customer.email ?? '');
+                                        form.setData(
+                                            'recipient_name',
+                                            customer.name,
+                                        );
+                                        form.setData(
+                                            'recipient_email',
+                                            customer.email ?? '',
+                                        );
                                     }}
                                 />
                                 <div className="space-y-2">

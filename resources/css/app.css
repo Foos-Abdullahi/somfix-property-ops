@@ -347,14 +347,14 @@ body[data-scroll-locked] {
 
 /* Printing (finance reports): hide app chrome, keep the report. */
 @media print {
-    [data-slot="sidebar"],
-    [data-slot="sidebar-trigger"],
+    [data-slot='sidebar'],
+    [data-slot='sidebar-trigger'],
     header,
     .no-print {
         display: none !important;
     }
 
-    [data-slot="sidebar-inset"] {
+    [data-slot='sidebar-inset'] {
         margin: 0 !important;
         border: 0 !important;
         box-shadow: none !important;
@@ -390,12 +390,12 @@ body[data-scroll-locked] {
         margin: 0;
     }
 
-    [data-slot="sidebar-inset"] > div,
+    [data-slot='sidebar-inset'] > div,
     main {
         padding: 0 !important;
     }
 
-    [data-slot="sidebar-inset"] {
+    [data-slot='sidebar-inset'] {
         padding: 12mm !important;
     }
 

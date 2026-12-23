@@ -9,7 +9,10 @@ import {
     User,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { CustomerPicker, type CustomerOption } from '@/components/finance/customer-picker';
+import {
+    CustomerPicker,
+    type CustomerOption,
+} from '@/components/finance/customer-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,7 +51,13 @@ type QuotationRecord = {
     balance: string;
     due_date: string | null;
     paid_date: string | null;
-    status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'cancelled';
+    status:
+        | 'draft'
+        | 'sent'
+        | 'accepted'
+        | 'rejected'
+        | 'expired'
+        | 'cancelled';
     property_id: number | null;
     unit_id: number | null;
     tenant_id: number | null;
@@ -69,7 +78,13 @@ type QuoteFormValues = {
     balance: string;
     due_date: string;
     paid_date: string;
-    status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'cancelled';
+    status:
+        | 'draft'
+        | 'sent'
+        | 'accepted'
+        | 'rejected'
+        | 'expired'
+        | 'cancelled';
     property_id: string;
     unit_id: string;
     tenant_id: string;
@@ -249,8 +264,14 @@ export default function EditQuotePage({
                                     className={inputClass}
                                     onPick={(customer) => {
                                         if (!customer) return;
-                                        form.setData('recipient_name', customer.name);
-                                        form.setData('recipient_email', customer.email ?? '');
+                                        form.setData(
+                                            'recipient_name',
+                                            customer.name,
+                                        );
+                                        form.setData(
+                                            'recipient_email',
+                                            customer.email ?? '',
+                                        );
                                     }}
                                 />
                                 <div className="space-y-2">

@@ -10,7 +10,10 @@ import {
 } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FormEvent } from 'react';
-import { CustomerPicker, type CustomerOption } from '@/components/finance/customer-picker';
+import {
+    CustomerPicker,
+    type CustomerOption,
+} from '@/components/finance/customer-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -345,9 +348,18 @@ export default function CreateInvoicePage({
                                     className={inputClass}
                                     onPick={(customer) => {
                                         if (!customer) return;
-                                        form.setData('recipient_name', customer.name);
-                                        form.setData('recipient_email', customer.email ?? '');
-                                        form.setData('_recipient_address', customer.address ?? '');
+                                        form.setData(
+                                            'recipient_name',
+                                            customer.name,
+                                        );
+                                        form.setData(
+                                            'recipient_email',
+                                            customer.email ?? '',
+                                        );
+                                        form.setData(
+                                            '_recipient_address',
+                                            customer.address ?? '',
+                                        );
                                     }}
                                 />
                                 <div className="space-y-2">
@@ -544,7 +556,10 @@ export default function CreateInvoicePage({
                                 <Select
                                     value={form.data.job_id || 'none'}
                                     onValueChange={(v) =>
-                                        form.setData('job_id', v === 'none' ? '' : v)
+                                        form.setData(
+                                            'job_id',
+                                            v === 'none' ? '' : v,
+                                        )
                                     }
                                 >
                                     <SelectTrigger
@@ -553,9 +568,14 @@ export default function CreateInvoicePage({
                                         <SelectValue placeholder="Link to a job..." />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="none">Not linked to a job</SelectItem>
+                                        <SelectItem value="none">
+                                            Not linked to a job
+                                        </SelectItem>
                                         {jobs.map((j) => (
-                                            <SelectItem key={j.id} value={String(j.id)}>
+                                            <SelectItem
+                                                key={j.id}
+                                                value={String(j.id)}
+                                            >
                                                 {j.job_number} — {j.title}
                                             </SelectItem>
                                         ))}

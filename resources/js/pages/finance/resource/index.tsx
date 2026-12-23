@@ -3,12 +3,28 @@ import { CalendarPlus, Plus, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Can } from '@/components/can';
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
-import { FilterSelect, KpiGrid, PageHeader, Panel, SubmitButton, useMoney, Field } from '@/components/finance/kit';
+import {
+    FilterSelect,
+    KpiGrid,
+    PageHeader,
+    Panel,
+    SubmitButton,
+    useMoney,
+    Field,
+} from '@/components/finance/kit';
 import { RowActions } from '@/components/finance/row-actions';
 import { RESOURCES, type Ctx } from '@/components/finance/resources';
 import { DataTable } from '@/components/tools/table/main-table';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import type { BreadcrumbItem } from '@/types';
 
@@ -16,7 +32,9 @@ type Row = Record<string, unknown> & { id: number };
 
 function GeneratePayroll() {
     const [open, setOpen] = useState(false);
-    const form = useForm({ pay_month: new Date().toISOString().slice(0, 7) + '-01' });
+    const form = useForm({
+        pay_month: new Date().toISOString().slice(0, 7) + '-01',
+    });
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -29,22 +47,44 @@ function GeneratePayroll() {
                 <form
                     onSubmit={(e) => {
                         e.preventDefault();
-                        form.post('/finance/payroll/generate', { preserveScroll: true, onSuccess: () => setOpen(false) });
+                        form.post('/finance/payroll/generate', {
+                            preserveScroll: true,
+                            onSuccess: () => setOpen(false),
+                        });
                     }}
                     className="grid gap-4"
                 >
                     <DialogHeader>
                         <DialogTitle>Generate monthly payroll</DialogTitle>
-                        <DialogDescription>Creates a pending salary line for every active in-house employee that does not have one for the month yet, using their salary from Technician Pay.</DialogDescription>
+                        <DialogDescription>
+                            Creates a pending salary line for every active
+                            in-house employee that does not have one for the
+                            month yet, using their salary from Technician Pay.
+                        </DialogDescription>
                     </DialogHeader>
                     <Field label="Pay month" error={form.errors.pay_month}>
-                        <Input type="month" value={form.data.pay_month.slice(0, 7)} onChange={(e) => form.setData('pay_month', e.target.value + '-01')} />
+                        <Input
+                            type="month"
+                            value={form.data.pay_month.slice(0, 7)}
+                            onChange={(e) =>
+                                form.setData(
+                                    'pay_month',
+                                    e.target.value + '-01',
+                                )
+                            }
+                        />
                     </Field>
                     <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setOpen(false)}
+                        >
                             Cancel
                         </Button>
-                        <SubmitButton processing={form.processing}>Generate</SubmitButton>
+                        <SubmitButton processing={form.processing}>
+                            Generate
+                        </SubmitButton>
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -52,7 +92,17 @@ function GeneratePayroll() {
     );
 }
 
-export default function ResourceIndex({ resource, records, stats, options }: { resource: string; records: Row[]; stats: Record<string, unknown>; options: Record<string, unknown> }) {
+export default function ResourceIndex({
+    resource,
+    records,
+    stats,
+    options,
+}: {
+    resource: string;
+    records: Row[];
+    stats: Record<string, unknown>;
+    options: Record<string, unknown>;
+}) {
     const cfg = RESOURCES[resource];
     const money = useMoney();
     const ctx: Ctx = { money, options };
@@ -60,7 +110,18 @@ export default function ResourceIndex({ resource, records, stats, options }: { r
     const [toDelete, setToDelete] = useState<Row | null>(null);
     const [deleting, setDeleting] = useState(false);
 
-    const data = useMemo(() => records.filter((r) => (cfg.filters ?? []).every((f) => !filters[f.key] || filters[f.key] === 'all' || f.value(r) === filters[f.key])), [records, filters, cfg]);
+    const data = useMemo(
+        () =>
+            records.filter((r) =>
+                (cfg.filters ?? []).every(
+                    (f) =>
+                        !filters[f.key] ||
+                        filters[f.key] === 'all' ||
+                        f.value(r) === filters[f.key],
+                ),
+            ),
+        [records, filters, cfg],
+    );
 
     const columns = useMemo(
         () => [
@@ -69,7 +130,14 @@ export default function ResourceIndex({ resource, records, stats, options }: { r
                 id: 'actions',
                 header: '',
                 enableSorting: false,
-                cell: ({ row }: { row: { original: Row } }) => <RowActions base={cfg.base} id={row.original.id} canEdit={cfg.canEdit?.(row.original) ?? true} onDelete={() => setToDelete(row.original)} />,
+                cell: ({ row }: { row: { original: Row } }) => (
+                    <RowActions
+                        base={cfg.base}
+                        id={row.original.id}
+                        canEdit={cfg.canEdit?.(row.original) ?? true}
+                        onDelete={() => setToDelete(row.original)}
+                    />
+                ),
             },
         ],
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,19 +168,41 @@ export default function ResourceIndex({ resource, records, stats, options }: { r
                     }
                 />
                 <KpiGrid items={cfg.kpis(stats, ctx)} />
-                <div className={insight ? 'grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]' : ''}>
+                <div
+                    className={
+                        insight
+                            ? 'grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]'
+                            : ''
+                    }
+                >
                     <div className="min-w-0">
                         <DataTable
                             columns={columns as never}
                             data={data}
                             title={cfg.plural}
                             searchTitle={cfg.searchHint}
-                            rowHref={(row) => `${cfg.base}/${(row.original as Row).id}`}
+                            rowHref={(row) =>
+                                `${cfg.base}/${(row.original as Row).id}`
+                            }
                             filterControls={
                                 cfg.filters?.length ? (
                                     <div className="flex flex-wrap items-center gap-2">
                                         {cfg.filters.map((f) => (
-                                            <FilterSelect key={f.key} label={f.label} value={filters[f.key] ?? 'all'} onChange={(v) => setFilters((s) => ({ ...s, [f.key]: v }))} options={f.options(ctx, records)} />
+                                            <FilterSelect
+                                                key={f.key}
+                                                label={f.label}
+                                                value={filters[f.key] ?? 'all'}
+                                                onChange={(v) =>
+                                                    setFilters((s) => ({
+                                                        ...s,
+                                                        [f.key]: v,
+                                                    }))
+                                                }
+                                                options={f.options(
+                                                    ctx,
+                                                    records,
+                                                )}
+                                            />
                                         ))}
                                     </div>
                                 ) : undefined
@@ -120,7 +210,14 @@ export default function ResourceIndex({ resource, records, stats, options }: { r
                         />
                         {records.length === 0 && (
                             <p className="mt-3 text-center text-sm text-muted-foreground">
-                                Nothing recorded yet. <Link className="text-primary hover:underline" href={`${cfg.base}/create`}>Add the first {cfg.singular.toLowerCase()}</Link>.
+                                Nothing recorded yet.{' '}
+                                <Link
+                                    className="text-primary hover:underline"
+                                    href={`${cfg.base}/create`}
+                                >
+                                    Add the first {cfg.singular.toLowerCase()}
+                                </Link>
+                                .
                             </p>
                         )}
                     </div>
@@ -137,11 +234,22 @@ export default function ResourceIndex({ resource, records, stats, options }: { r
                 title={`Delete ${cfg.singular.toLowerCase()}`}
                 description={`Delete ${toDelete ? cfg.titleOf(toDelete) : ''}? Related balances are recalculated. This cannot be undone.`}
                 processing={deleting}
-                onConfirm={() => toDelete && router.delete(`${cfg.base}/${toDelete.id}`, { onStart: () => setDeleting(true), onFinish: () => { setDeleting(false); setToDelete(null); } })}
+                onConfirm={() =>
+                    toDelete &&
+                    router.delete(`${cfg.base}/${toDelete.id}`, {
+                        onStart: () => setDeleting(true),
+                        onFinish: () => {
+                            setDeleting(false);
+                            setToDelete(null);
+                        },
+                    })
+                }
             />
         </>
     );
 }
 
-ResourceIndex.layout = (): { breadcrumbs: BreadcrumbItem[] } => ({ breadcrumbs: [{ title: 'Finance', href: '/finance-report' }] });
+ResourceIndex.layout = (): { breadcrumbs: BreadcrumbItem[] } => ({
+    breadcrumbs: [{ title: 'Finance', href: '/finance-report' }],
+});
 export { Wallet };
