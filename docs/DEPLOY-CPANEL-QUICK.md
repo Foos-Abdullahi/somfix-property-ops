@@ -18,9 +18,16 @@ Never put the cPanel password in the repo, workflows, or chat history. Rotate it
 It never merges or deploys. Enable once: GitHub > Settings > Actions > General >
 "Allow GitHub Actions to create and approve pull requests".
 
-## Auto-deploy on merge to sandbox
+## Auto-deploy on merge to sandbox (cron)
 
-`.github/workflows/deploy-sandbox-cpanel.yml` deploys the live site when a PR is merged into `sandbox`.
-Setup once: cPanel > Manage API Tokens > create token; GitHub > Settings > Secrets and variables > Actions:
-secret `CPANEL_API_TOKEN`; variables `CPANEL_USER` and `CPANEL_REPO_ROOT` (path of the repo in cPanel).
-The cPanel repository must have the `sandbox` branch checked out.
+The server cannot be reached from GitHub (no API token, no shell), so it pulls instead.
+A cPanel cron job runs every minute:
+
+    * * * * * /bin/bash /home/somfix/repositories/somfix-property-ops/scripts/cron-deploy.sh
+
+`scripts/cron-deploy.sh` fetches `origin/sandbox`; when there is a new commit it fast-forwards the cPanel repo
+and runs `scripts/deploy-cpanel-git.sh` (same as Deploy HEAD Commit). Log: `/home/somfix/cron-deploy.log`.
+It refuses to deploy if `public/build/manifest.json` references files that are not committed.
+
+Frontend changes: run `npm run build` and commit with `git add -f public/build` (it is gitignored); the server builds nothing.
+Stop auto-deploy: delete the cron job in cPanel > Cron Jobs.
