@@ -42,7 +42,7 @@ type QuotationRecord = {
     title: string;
     description: string;
     type: string;
-    currency: 'USD' | 'SOS';
+    currency: 'USD';
     amount: string;
     paid_amount: string;
     balance: string;
@@ -63,7 +63,7 @@ type QuoteFormValues = {
     title: string;
     description: string;
     type: 'quote';
-    currency: 'USD' | 'SOS';
+    currency: 'USD';
     amount: string;
     paid_amount: string;
     balance: string;
@@ -120,7 +120,7 @@ export default function EditQuotePage({
         title: finance.title || '',
         description: finance.description || '',
         type: 'quote',
-        currency: finance.currency || 'USD',
+        currency: 'USD',
         amount: String(finance.amount || '0.00'),
         paid_amount: '0.00',
         balance: String(finance.amount || '0.00'),
@@ -429,9 +429,6 @@ export default function EditQuotePage({
                                     <SelectContent>
                                         <SelectItem value="USD">
                                             USD ($)
-                                        </SelectItem>
-                                        <SelectItem value="SOS">
-                                            SOS (Sh.)
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>

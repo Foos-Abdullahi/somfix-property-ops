@@ -267,7 +267,6 @@ export function LeaseForm({
                                 <SelectItem value="USD">USD</SelectItem>
                                 <SelectItem value="EUR">EUR</SelectItem>
                                 <SelectItem value="GBP">GBP</SelectItem>
-                                <SelectItem value="SOS">SOS</SelectItem>
                             </SelectContent>
                         </Select>
                         <InputError message={form.errors.currency} />

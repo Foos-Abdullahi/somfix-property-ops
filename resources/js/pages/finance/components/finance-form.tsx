@@ -20,7 +20,7 @@ export type FinanceFormValues = {
     title: string;
     description: string;
     type: 'invoice' | 'quote' | 'expense';
-    currency: 'USD' | 'SOS';
+    currency: 'USD';
     amount: string;
     paid_amount: string;
     balance: string;
@@ -62,7 +62,7 @@ export function FinanceForm({
         title: finance?.title ?? '',
         description: finance?.description ?? '',
         type: finance?.type ?? 'invoice',
-        currency: finance?.currency ?? 'USD',
+        currency: 'USD',
         amount: finance?.amount ?? '0',
         paid_amount: finance?.paid_amount ?? '0',
         balance: finance?.balance ?? '0',
@@ -153,7 +153,7 @@ export function FinanceForm({
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                {['USD', 'SOS'].map((currency) => (
+                                {['USD'].map((currency) => (
                                     <SelectItem key={currency} value={currency}>
                                         {currency}
                                     </SelectItem>

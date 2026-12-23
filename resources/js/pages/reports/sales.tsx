@@ -14,7 +14,6 @@ import {
     Panel,
 } from '@/components/finance/kit';
 import {
-    CurrencyToggle,
     DateRange,
     ExportButtons,
     money,
@@ -88,10 +87,6 @@ export default function SalesReport({
                     description="Invoices sent to customers, grouped by the day, week or month they were issued. Draft and cancelled invoices are not counted."
                     actions={
                         <>
-                            <CurrencyToggle
-                                value={currency}
-                                onChange={(v) => go({ currency: v })}
-                            />
                             <ExportButtons path={PATH} params={params} />
                         </>
                     }

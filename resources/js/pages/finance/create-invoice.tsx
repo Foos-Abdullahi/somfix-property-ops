@@ -41,7 +41,7 @@ type InvoiceFormValues = {
     title: string;
     description: string;
     type: 'invoice';
-    currency: 'USD' | 'SOS';
+    currency: 'USD';
     amount: string;
     paid_amount: string;
     balance: string;
@@ -470,7 +470,6 @@ export default function CreateInvoicePage({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="USD">USD</SelectItem>
-                                        <SelectItem value="SOS">SOS</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 <InputError message={form.errors.currency} />

@@ -18,7 +18,6 @@ import {
 } from '@/components/finance/kit';
 import { Input } from '@/components/ui/input';
 import {
-    CurrencyToggle,
     DateRange,
     ExportButtons,
     money,
@@ -105,10 +104,6 @@ export default function QuotationsReport({
                     description="Quotations that were sent, accepted or rejected. Drafts and expired quotes are left out."
                     actions={
                         <>
-                            <CurrencyToggle
-                                value={currency}
-                                onChange={(v) => go({ currency: v })}
-                            />
                             <ExportButtons path={PATH} params={params} />
                         </>
                     }

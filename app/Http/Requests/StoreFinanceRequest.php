@@ -28,7 +28,7 @@ class StoreFinanceRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string'],
             'type' => ['required', Rule::in(['invoice', 'quote', 'expense'])],
-            'currency' => ['required', Rule::in(['USD', 'SOS'])],
+            'currency' => ['required', Rule::in(['USD'])],
             'amount' => ['required', 'numeric', 'min:0'],
             'paid_amount' => ['required', 'numeric', 'min:0'],
             'balance' => ['required', 'numeric', 'min:0'],

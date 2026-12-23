@@ -31,7 +31,7 @@ class UpdateFinanceRequest extends StoreFinanceRequest
             'title' => ['sometimes', 'string', 'max:255'],
             'description' => ['sometimes', 'string'],
             'type' => ['sometimes', Rule::in(['invoice', 'quote', 'expense'])],
-            'currency' => ['sometimes', Rule::in(['USD', 'SOS'])],
+            'currency' => ['sometimes', Rule::in(['USD'])],
             'amount' => ['sometimes', 'numeric', 'min:0'],
             'paid_amount' => ['sometimes', 'numeric', 'min:0'],
             'balance' => ['sometimes', 'numeric', 'min:0'],

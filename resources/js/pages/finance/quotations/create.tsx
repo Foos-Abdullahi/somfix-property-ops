@@ -41,7 +41,7 @@ type QuoteFormValues = {
     title: string;
     description: string;
     type: 'quote';
-    currency: 'USD' | 'SOS';
+    currency: 'USD';
     amount: string;
     paid_amount: string;
     balance: string;
@@ -488,9 +488,6 @@ export default function CreateQuotePage({
                                     <SelectContent>
                                         <SelectItem value="USD">
                                             USD ($)
-                                        </SelectItem>
-                                        <SelectItem value="SOS">
-                                            SOS (Sh.)
                                         </SelectItem>
                                     </SelectContent>
                                 </Select>

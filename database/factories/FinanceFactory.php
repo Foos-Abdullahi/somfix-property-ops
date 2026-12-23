@@ -28,7 +28,7 @@ class FinanceFactory extends Factory
             'title' => $this->faker->sentence(),
             'description' => $this->faker->paragraph(),
             'type' => $this->faker->randomElement(['invoice', 'quote', 'expense']),
-            'currency' => $this->faker->randomElement(['USD', 'SOS']),
+            'currency' => 'USD',
             'amount' => $amount,
             'paid_amount' => $paidAmount,
             'balance' => $amount - $paidAmount,

@@ -76,26 +76,6 @@ export function Segmented<T extends string>({
     );
 }
 
-export function CurrencyToggle({
-    value,
-    onChange,
-}: {
-    value: string;
-    onChange: (v: string) => void;
-}) {
-    return (
-        <Segmented
-            label="Currency"
-            value={value}
-            onChange={onChange}
-            options={[
-                { value: 'USD', label: 'USD' },
-                { value: 'SOS', label: 'SOS' },
-            ]}
-        />
-    );
-}
-
 /** Excel + PDF downloads that carry the filters currently on screen. */
 export function ExportButtons({
     path,
