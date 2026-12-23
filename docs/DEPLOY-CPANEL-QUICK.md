@@ -31,3 +31,5 @@ It refuses to deploy if `public/build/manifest.json` references files that are n
 
 Frontend changes: run `npm run build` and commit with `git add -f public/build` (it is gitignored); the server builds nothing.
 Stop auto-deploy: delete the cron job in cPanel > Cron Jobs.
+
+Auto-deploy verified 2026-12-23.
