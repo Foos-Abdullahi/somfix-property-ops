@@ -3,6 +3,7 @@
 namespace App\Services\Reports;
 
 use App\Models\Finance;
+use App\Models\Lead;
 use App\Services\Finance\FinanceReport;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -22,6 +23,26 @@ class BusinessReports
     public const UNPAID = ['sent', 'partially_paid', 'overdue'];
 
     public const QUOTE_STATUSES = ['sent', 'accepted', 'rejected'];
+
+    public const LEAD_STATUSES = [
+        'new' => 'New',
+        'contacted' => 'Contacted',
+        'inspection_scheduled' => 'Inspection scheduled',
+        'quoted' => 'Quoted',
+        'converted' => 'Converted',
+        'closed' => 'Closed',
+    ];
+
+    /** Leads that are still being worked. Converted ones became jobs; closed ones were lost. */
+    public const LEAD_OPEN = ['new', 'contacted', 'inspection_scheduled', 'quoted'];
+
+    public const LEAD_SOURCES = [
+        'website' => 'Website',
+        'phone' => 'Phone',
+        'whatsapp' => 'WhatsApp',
+        'walk_in' => 'Walk-in',
+        'referral' => 'Referral',
+    ];
 
     public const AGING = [
         'current' => 'Not yet due',
@@ -280,6 +301,131 @@ class BusinessReports
             'subtitle' => ($start || $end
                 ? ($start?->format('j M Y') ?? 'Start').' – '.($end?->format('j M Y') ?? 'today')
                 : 'All dates').' · '.$currency,
+        ];
+    }
+
+    /**
+     * Leads: where they come from, how far they get, and how many become jobs.
+     *
+     * The summary, pipeline, source and service breakdowns cover every lead in the
+     * date range. The status and source filters only narrow the list below them.
+     *
+     * @return array<string, mixed>
+     */
+    public function leads(?string $status = null, ?string $source = null, ?string $from = null, ?string $to = null): array
+    {
+        $status = array_key_exists((string) $status, self::LEAD_STATUSES) ? $status : null;
+        $source = array_key_exists((string) $source, self::LEAD_SOURCES) ? $source : null;
+        $start = $this->date($from)?->startOfDay();
+        $end = $this->date($to)?->endOfDay();
+
+        $leads = Lead::query()
+            ->with('customer:id,name')
+            ->when($start, fn ($q) => $q->where('created_at', '>=', $start))
+            ->when($end, fn ($q) => $q->where('created_at', '<=', $end))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get(['id', 'customer_id', 'source', 'service_category', 'title', 'status', 'estimated_value', 'created_at']);
+
+        $value = fn (Collection $group): float => round((float) $group->sum('estimated_value'), 2);
+        $rate = fn (int $part, int $whole): ?float => $whole > 0 ? round($part / $whole * 100, 1) : null;
+
+        $total = $leads->count();
+        $converted = $leads->where('status', 'converted');
+        $open = $leads->whereIn('status', self::LEAD_OPEN);
+
+        $stages = collect(self::LEAD_STATUSES)->map(fn (string $label, string $key) => [
+            'key' => $key,
+            'label' => $label,
+            'count' => $leads->where('status', $key)->count(),
+            'value' => $value($leads->where('status', $key)),
+        ])->values()->all();
+
+        $sources = collect(self::LEAD_SOURCES)->map(function (string $label, string $key) use ($leads, $value, $rate): array {
+            $group = $leads->where('source', $key);
+            $won = $group->where('status', 'converted')->count();
+
+            return ['key' => $key, 'label' => $label, 'count' => $group->count(), 'converted' => $won, 'rate' => $rate($won, $group->count()), 'value' => $value($group)];
+        })->filter(fn (array $row) => $row['count'] > 0)->sortByDesc('count')->values()->all();
+
+        $services = $leads->groupBy('service_category')->map(function (Collection $group, string|int $category) use ($value, $rate): array {
+            $won = $group->where('status', 'converted')->count();
+
+            return ['label' => (string) $category !== '' ? (string) $category : 'Other', 'count' => $group->count(), 'converted' => $won, 'rate' => $rate($won, $group->count()), 'value' => $value($group)];
+        })->sortByDesc('count')->take(8)->values()->all();
+
+        // Leads created per month, and how many of those became jobs.
+        $today = CarbonImmutable::today();
+        $trendEnd = ($end && $end->isBefore($today) ? $end : $today)->startOfMonth();
+        $trendStart = $start ? $start->startOfMonth() : $trendEnd->subMonthsNoOverflow(11);
+        $earliest = $trendEnd->subMonthsNoOverflow(35);
+        if ($trendStart->isBefore($earliest)) {
+            $trendStart = $earliest;
+        }
+        $trend = [];
+        for ($cursor = $trendStart; $cursor->lte($trendEnd); $cursor = $cursor->addMonthNoOverflow()) {
+            $key = $cursor->format('Y-m');
+            $month = $leads->filter(fn (Lead $l) => $l->created_at?->format('Y-m') === $key);
+            $trend[] = [
+                'key' => $key,
+                'label' => $cursor->format('F Y'),
+                'short' => $cursor->format('M y'),
+                'leads' => $month->count(),
+                'converted' => $month->where('status', 'converted')->count(),
+            ];
+        }
+
+        $rows = $leads
+            ->when($status, fn (Collection $c) => $c->where('status', $status))
+            ->when($source, fn (Collection $c) => $c->where('source', $source))
+            ->values()
+            ->map(fn (Lead $l): array => [
+                'id' => $l->id,
+                'lead_number' => 'LEAD-'.str_pad((string) $l->id, 4, '0', STR_PAD_LEFT),
+                'title' => $l->title,
+                'customer' => $l->customer?->name ?: '—',
+                'source' => $l->source,
+                'source_label' => self::LEAD_SOURCES[$l->source] ?? ucfirst((string) $l->source),
+                'service_category' => $l->service_category,
+                'created' => $l->created_at?->toDateString(),
+                'estimated_value' => $l->estimated_value === null ? null : (float) $l->estimated_value,
+                'status' => $l->status,
+            ]);
+
+        return [
+            'status' => $status,
+            'source' => $source,
+            'from' => $start?->toDateString(),
+            'to' => $end?->toDateString(),
+            'rows' => $rows->all(),
+            'summary' => [
+                'total' => $total,
+                'open' => $open->count(),
+                'openValue' => $value($open),
+                'converted' => $converted->count(),
+                'convertedValue' => $value($converted),
+                'closed' => $leads->where('status', 'closed')->count(),
+                'conversionRate' => $rate($converted->count(), $total),
+            ],
+            'stages' => $stages,
+            'sources' => $sources,
+            'services' => $services,
+            'trend' => $trend,
+            'totals' => ['estimated_value' => round((float) $rows->sum('estimated_value'), 2)],
+            'columns' => [
+                ['key' => 'lead_number', 'label' => 'Lead', 'type' => 'text'],
+                ['key' => 'title', 'label' => 'Title', 'type' => 'text'],
+                ['key' => 'customer', 'label' => 'Customer', 'type' => 'text'],
+                ['key' => 'source_label', 'label' => 'Source', 'type' => 'text'],
+                ['key' => 'service_category', 'label' => 'Service', 'type' => 'text'],
+                ['key' => 'created', 'label' => 'Created', 'type' => 'date'],
+                ['key' => 'estimated_value', 'label' => 'Est. value (USD)', 'type' => 'money'],
+                ['key' => 'status', 'label' => 'Status', 'type' => 'text'],
+            ],
+            'title' => 'Leads'.($status ? ' — '.self::LEAD_STATUSES[$status] : '').($source ? ' · '.self::LEAD_SOURCES[$source] : ''),
+            'subtitle' => ($start || $end
+                ? ($start?->format('j M Y') ?? 'Start').' – '.($end?->format('j M Y') ?? 'today')
+                : 'All dates'),
         ];
     }
 

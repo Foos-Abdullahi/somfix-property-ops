@@ -159,6 +159,8 @@ Route::middleware('auth')->group(function () {
     Route::get('reports', [ReportsController::class, 'index'])->name('reports.index');
     Route::get('reports/sales', [ReportsController::class, 'sales'])->name('reports.sales.index');
     Route::get('reports/sales/export', [ReportsController::class, 'exportSales'])->name('reports.sales.export.show');
+    Route::get('reports/leads', [ReportsController::class, 'leads'])->name('reports.leads.index');
+    Route::get('reports/leads/export', [ReportsController::class, 'exportLeads'])->name('reports.leads.export.show');
     Route::get('reports/unpaid-invoices', [ReportsController::class, 'unpaidInvoices'])->name('reports.unpaid-invoices.index');
     Route::get('reports/unpaid-invoices/export', [ReportsController::class, 'exportUnpaidInvoices'])->name('reports.unpaid-invoices.export.show');
     Route::get('reports/quotations', [ReportsController::class, 'quotations'])->name('reports.quotations.index');

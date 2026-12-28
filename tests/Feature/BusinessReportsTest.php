@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Finance;
+use App\Models\Lead;
 use App\Models\Role;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -177,12 +178,91 @@ it('lets staff mark a quotation accepted or rejected, but not an invoice', funct
     $this->put('/finance/invoices/'.$invoice->id, ['status' => 'rejected'])->assertSessionHasErrors('status');
 });
 
+/** @param array<string, mixed> $attributes */
+function reportLead(string $status, string $source, string $service, ?float $value = null, array $attributes = []): Lead
+{
+    $lead = Lead::create([
+        'source' => $source,
+        'service_category' => $service,
+        'title' => "{$service} job",
+        'description' => 'Needs doing',
+        'status' => $status,
+        'estimated_value' => $value,
+    ]);
+
+    if (isset($attributes['created_at'])) {
+        $lead->forceFill(['created_at' => $attributes['created_at']])->save();
+    }
+
+    return $lead;
+}
+
+it('reports leads by pipeline stage, source and service with a conversion rate', function () {
+    reportLead('new', 'website', 'Plumbing', 100);
+    reportLead('contacted', 'phone', 'Plumbing', 200);
+    reportLead('quoted', 'whatsapp', 'Electrical', 300);
+    reportLead('converted', 'website', 'Plumbing', 400);
+    reportLead('converted', 'referral', 'Electrical', 500);
+    reportLead('closed', 'website', 'Painting');
+
+    $user = reportsUser();
+    $this->actingAs($user)->get('/reports/leads')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('reports/leads')
+        ->where('summary.total', 6)
+        ->where('summary.open', 3)
+        ->where('summary.openValue', reportEq(600))
+        ->where('summary.converted', 2)
+        ->where('summary.convertedValue', reportEq(900))
+        ->where('summary.closed', 1)
+        ->where('summary.conversionRate', reportEq(33.3))
+        ->has('stages', 6)
+        ->where('stages.4.key', 'converted')
+        ->where('stages.4.count', 2)
+        ->where('sources.0.key', 'website')
+        ->where('sources.0.count', 3)
+        ->where('sources.0.converted', 1)
+        ->where('sources.0.rate', reportEq(33.3))
+        ->where('services.0.label', 'Plumbing')
+        ->where('services.0.count', 3)
+        ->has('trend', 12)
+        ->where('trend.11.leads', 6)
+        ->where('trend.11.converted', 2)
+        ->has('rows', 6));
+
+    $this->actingAs($user)->get('/reports/leads?status=converted')->assertInertia(fn (Assert $page) => $page
+        ->has('rows', 2)
+        ->where('summary.total', 6)
+        ->where('totals.estimated_value', reportEq(900)));
+
+    $this->actingAs($user)->get('/reports/leads?source=website&status=closed')->assertInertia(fn (Assert $page) => $page
+        ->has('rows', 1)
+        ->where('rows.0.status', 'closed'));
+
+    $this->actingAs($user)->get('/reports/leads?status=bogus&source=bogus')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('status', null)
+        ->where('source', null)
+        ->has('rows', 6));
+});
+
+it('limits the leads report to a date range', function () {
+    reportLead('new', 'website', 'Plumbing', 100);
+    reportLead('converted', 'phone', 'Plumbing', 100, ['created_at' => now()->subDays(90)]);
+
+    $this->actingAs(reportsUser())
+        ->get('/reports/leads?from='.now()->subDays(10)->toDateString().'&to='.now()->toDateString())
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.total', 1)
+            ->where('summary.converted', 0)
+            ->has('rows', 1));
+});
+
 it('downloads each report as Excel and PDF', function () {
     reportDoc('invoice', 'sent', 100);
     reportDoc('quote', 'accepted', 100);
     $this->actingAs(reportsUser());
 
-    foreach (['sales', 'unpaid-invoices', 'quotations'] as $report) {
+    reportLead('new', 'website', 'Plumbing', 50);
+    foreach (['sales', 'leads', 'unpaid-invoices', 'quotations'] as $report) {
         $this->get("/reports/{$report}/export?format=xlsx")->assertOk()
             ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         $this->get("/reports/{$report}/export?format=pdf")->assertOk()->assertHeader('content-type', 'application/pdf');
@@ -190,7 +270,7 @@ it('downloads each report as Excel and PDF', function () {
 });
 
 it('keeps the report pages behind login and the reports permission', function () {
-    foreach (['sales', 'unpaid-invoices', 'quotations'] as $report) {
+    foreach (['sales', 'leads', 'unpaid-invoices', 'quotations'] as $report) {
         $this->get("/reports/{$report}")->assertRedirect(route('login'));
     }
 

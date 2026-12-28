@@ -83,6 +83,7 @@ const financeNavItems: NavItem[] = [
 const reportsNavItems: NavItem[] = [
     { title: 'Overview', href: reportsIndex() },
     { title: 'Sales', href: '/reports/sales' },
+    { title: 'Leads', href: '/reports/leads' },
     { title: 'Unpaid Invoices', href: '/reports/unpaid-invoices' },
     { title: 'Quotations', href: '/reports/quotations' },
 ];

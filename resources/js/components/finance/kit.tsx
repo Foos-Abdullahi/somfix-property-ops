@@ -322,6 +322,12 @@ const statusTone: Record<string, string> = {
     expired: badgeToneClasses.neutral,
     cancelled: badgeToneClasses.neutral,
     inactive: badgeToneClasses.neutral,
+    new: badgeToneClasses.info,
+    contacted: badgeToneClasses.info,
+    inspection_scheduled: badgeToneClasses.progress,
+    quoted: badgeToneClasses.warning,
+    converted: badgeToneClasses.success,
+    closed: badgeToneClasses.neutral,
 };
 
 export function StatusBadge({

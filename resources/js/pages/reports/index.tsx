@@ -153,7 +153,7 @@ export default function ReportsIndex({
 
                 <section
                     aria-label="Detailed reports"
-                    className="mt-6 grid gap-3 md:grid-cols-3"
+                    className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4"
                 >
                     {[
                         {
@@ -161,6 +161,12 @@ export default function ReportsIndex({
                             title: 'Sales',
                             text: 'Invoiced and collected per day, week and month.',
                             icon: BarChart3,
+                        },
+                        {
+                            href: '/reports/leads',
+                            title: 'Leads',
+                            text: 'Where leads come from and how many become jobs.',
+                            icon: Users,
                         },
                         {
                             href: '/reports/unpaid-invoices',
