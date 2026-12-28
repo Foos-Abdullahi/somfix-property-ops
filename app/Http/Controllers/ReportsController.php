@@ -84,6 +84,19 @@ class ReportsController extends Controller
     }
 
     /**
+     * Leads by status, source and service, with the conversion rate.
+     */
+    public function leads(Request $request, BusinessReports $reports): Response
+    {
+        return Inertia::render('reports/leads', $this->leadData($request, $reports));
+    }
+
+    public function exportLeads(Request $request, BusinessReports $reports, ReportExport $export): StreamedResponse|HttpResponse
+    {
+        return $export->download($this->leadData($request, $reports), (string) $request->query('format'), 'somfix-leads');
+    }
+
+    /**
      * Invoices that were sent but are not fully paid yet.
      */
     public function unpaidInvoices(Request $request, BusinessReports $reports): Response
@@ -122,6 +135,17 @@ class ReportsController extends Controller
             $request->query('from'),
             $request->query('to'),
             $reports->currency($request->query('currency')),
+        );
+    }
+
+    /** @return array<string, mixed> */
+    private function leadData(Request $request, BusinessReports $reports): array
+    {
+        return $reports->leads(
+            $request->query('status'),
+            $request->query('source'),
+            $request->query('from'),
+            $request->query('to'),
         );
     }
 
